@@ -4333,8 +4333,26 @@ $('export234').onclick=()=>{
 <h2 id="geoPrivacyHeading">개인정보 처리방침</h2>
 <p class="privacy-date">GEO CITY · 2026년 12월 16일 기준</p>
 <h3>1. 게임 내 정보 처리</h3><p>GEO CITY는 별도의 회원가입 없이 이용할 수 있습니다. 이용자가 입력한 도시 이름, 학년, 반, 이름은 게임 내 사용자 표시와 학습 결과물 작성에 사용됩니다. 이러한 입력 정보는 이용자의 기기에서 처리되며 게임을 통해 개발자에게 전송되거나 개발자의 서버에 수집되지 않습니다.</p>
-<h3>2. 웹사이트 접속 기록</h3><p>본 게임은 GitHub Pages를 통해 제공됩니다. GitHub는 보안 목적으로 방문자의 IP 주소를 기록·저장합니다. 이는 게임 내 입력 정보와 별개이며, 자세한 내용은 <a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 처리방침</a>을 참고해 주세요.</p>
+<h3>2. 웹사이트 접속 기록</h3><p>본 게임은 GitHub Pages를 통해 제공됩니다. GitHub는 보안 목적으로 방문자의 IP 주소를 기록·저장합니다. 이는 게임 내 입력 정보와 별개이며, 자세한 내용은 <a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 처리방침</a>을 참고해 주세요.</p><p>홈페이지 및 게임의 방문 횟수 집계를 위해 Cloudflare 서비스를 이용합니다. 집계 데이터베이스에는 날짜별 방문 횟수와 누적 방문 횟수만 저장되며, 게임 내 입력 정보는 전송하지 않습니다.</p>
 <h3>3. 문의</h3><p>개인정보 관련 문의: HUMBOLDT SQUID STUDIO · <a href="mailto:eps7171@naver.com">eps7171@naver.com</a>. 이메일 문의 시에는 답변에 필요한 최소한의 정보만 보내 주세요.</p>
 <div class="privacy-actions"><button type="button" id="geoPrivacyClose">닫기</button></div>
 </div></dialog><script id="geoPrivacyScript">(()=>{const d=document.getElementById('geoPrivacyDialog');let opener=null;for(const b of document.querySelectorAll('[data-geo-privacy]'))b.addEventListener('click',()=>{if(d.open)return;opener=b;d.showModal();document.getElementById('geoPrivacyClose').focus({preventScroll:true})});document.getElementById('geoPrivacyClose').addEventListener('click',()=>d.close());d.addEventListener('close',()=>{if(opener?.isConnected)opener.focus({preventScroll:true});opener=null});})();</script>
+<script id="geoVisitCounter">
+(() => {
+  if (window.top !== window.self) return;
+  if (!['https://geogame.co.kr','https://www.geogame.co.kr','https://copycategeo.github.io'].includes(location.origin)) return;
+  const key = 'geogame-visit-day';
+  const day = new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+  try { if (sessionStorage.getItem(key) === day) return; } catch {}
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(),6000);
+  fetch('https://geogame-counter.joingeo.workers.dev/visits', {
+    method:'POST', credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:controller.signal
+  }).then(r => {if(!r.ok) throw Error(); return r.json();})
+    .then(d => {
+      if(!Number.isSafeInteger(d.today)||!Number.isSafeInteger(d.total)||d.today<0||d.total<d.today||typeof d.day!=='string') return;
+      try { sessionStorage.setItem(key,d.day); } catch {}
+    }).catch(() => {}).finally(() => clearTimeout(timer));
+})();
+</script>
 </body></html>
