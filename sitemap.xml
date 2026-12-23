@@ -1,2 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://copycategeo.github.io/geo-city/</loc></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://www.geogame.co.kr/</loc></url>
+<url><loc>https://www.geogame.co.kr/game.html</loc></url>
+<url><loc>https://www.geogame.co.kr/investigation.html</loc></url>
+<url><loc>https://www.geogame.co.kr/rain.html</loc></url>
+</urlset>
