@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/><title>도시 환경 수사국  V066 - 비가 삼킨 거리 편 | 수사관 등록</title>
+<html lang="ko"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/><title>도시 환경 수사국  V067 - 비가 삼킨 거리 편 | 수사관 등록</title>
 <style>
 :root{--ivory:#f0e4cf;--ink:#282018;--accent:#793c2c;--gold:#dfbf82;--muted:#ab9274}*{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:var(--ivory);background-color:#14100c;--desk:var(--office);background: #14100c var(--desk) center center / cover no-repeat}button,input,select{font:inherit}
@@ -1410,7 +1410,6 @@ body{font-size:16px;overscroll-behavior:none}
 #appStage .screen #status #next:focus-visible,#appStage .screen #status #back:focus-visible{outline:3px solid #f2d091}
 #appStage .screen #status>.unified-nav{font-family:'Malgun Gothic','Noto Sans CJK KR',sans-serif!important;white-space:nowrap!important}
 #page7 .recovery-layout[hidden]{display:none!important}
-#appStage #resume{margin-right:18px;padding:13px 22px}
 #page6 .lever-track{touch-action:none}
 #page6 .lever-top,#page6 .lever-bottom{cursor:pointer}
 #page7 .recovery-dialogue{min-height:323px!important}
@@ -1478,7 +1477,7 @@ body{font-size:16px;overscroll-behavior:none}
 .work #notice{background:#251b14f7;font-size:1.96rem;bottom:8rem}
 #appStage .screen .story-fs,#appStage .fullscreen-toggle,#appStage .screen .unified-nav{cursor:pointer}
 #appStage #status button:disabled{cursor:default}
-#page1:has(#resume:not([hidden])) .stamp{display:none}
+#page1 .stamp{display:none}
 @media(hover:none){.work .move{opacity:1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -3308,7 +3307,7 @@ button.studioHome62 svg{width:1.05em;height:1.05em}
 #appStage .story-top button.studioHome62 + button{margin-left:0}
 #appStage button.studioHome62:hover{background:#634431}
 #appStage .screen>button.studioHome62,#start>button.studioHome62{position:absolute;top:38px;right:52px;margin:0;z-index:12}
-#start>button.studioHome62,#resume button.studioHome62{top:2.5vh;right:2vw;background:#102f43ed;color:white;font:600 clamp(13px,1.85vh,32px)/1.4 sans-serif;padding:.62em 1em;border:1px solid #a6d5e188;border-radius:6px;width:auto}
+#start>button.studioHome62{top:2.5vh;right:2vw;background:#102f43ed;color:white;font:600 clamp(13px,1.85vh,32px)/1.4 sans-serif;padding:.62em 1em;border:1px solid #a6d5e188;border-radius:6px;width:auto}
 #game .identity .controls{grid-template-columns:repeat(7,minmax(0,1fr)) 1.32fr}
 #game .identity .controls button.studioHome62:before{display:none}
 #game .identity .controls button.studioHome62{font-size:clamp(9px,min(.73vw,1.29vh),29px);gap:.26em;padding:0}
@@ -3346,7 +3345,7 @@ button.studioHome62 svg{width:1.05em;height:1.05em}
 <section aria-label="수사관 등록" class="screen active" id="page1"><button type="button" class="studioHome62" title="홈볼트 스튜디오 홈으로 돌아가기" aria-label="홈으로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 10 12 2 21 10V21H15V14H9V21H3Z"/></svg>홈으로 돌아가기</button>
 <div class="releaseMark"><b>버전066</b><span id="circuitEdition">여울천</span></div>
 <div class="paper register"><div aria-hidden="true" class="clip"></div><h1 class="brand">도시 환경 수사국</h1><div class="eng">비가 삼킨 거리 편</div><div class="line"></div>
-<form id="agentForm" novalidate=""><div class="form-grid"><label for="grade">학년</label><select id="grade"><option value="">학년 선택</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select><span class="plain-label">반 · 번호</span><div class="fields"><input aria-label="반" id="classNum" inputmode="numeric" maxlength="2" placeholder="반"/><input aria-label="번호" id="studentNum" inputmode="numeric" maxlength="2" placeholder="번호"/></div><label for="studentName">이름</label><input autocomplete="off" id="studentName" maxlength="30" placeholder="이름 입력"/></div><p class="bureau-privacy-note">입력한 학년·반·번호·이름은 이용자의 기기에서 처리되며 개발자에게 전송되지 않습니다.<br><button type="button" id="bureauPrivacyOpen">개인정보 처리방침</button></p><p aria-live="assertive" class="error" id="formError" role="alert"></p><div class="actions"><button class="small-btn" id="resume" type="button">바로 시작</button><button class="main-button" type="submit">수사관 등록 <span aria-hidden="true">▸</span></button><span aria-hidden="true" class="stamp">CLASSIFIED<br/>PERSONNEL</span></div></form></div>
+<form id="agentForm" novalidate=""><div class="form-grid"><label for="grade">학년</label><select id="grade"><option value="">학년 선택</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select><span class="plain-label">반 · 번호</span><div class="fields"><input aria-label="반" id="classNum" inputmode="numeric" maxlength="2" placeholder="반"/><input aria-label="번호" id="studentNum" inputmode="numeric" maxlength="2" placeholder="번호"/></div><label for="studentName">이름</label><input autocomplete="off" id="studentName" maxlength="30" placeholder="이름 입력"/></div><p class="bureau-privacy-note">입력한 학년·반·번호·이름은 이용자의 기기에서 처리되며 개발자에게 전송되지 않습니다.<br><button type="button" id="bureauPrivacyOpen">개인정보 처리방침</button></p><p aria-live="assertive" class="error" id="formError" role="alert"></p><div class="actions"><button class="main-button" type="submit">수사관 등록 <span aria-hidden="true">▸</span></button><span aria-hidden="true" class="stamp">CLASSIFIED<br/>PERSONNEL</span></div></form></div>
 </section>
 <section aria-label="수사국 안내" class="screen" id="page2"><button type="button" class="studioHome62" title="홈볼트 스튜디오 홈으로 돌아가기" aria-label="홈으로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 10 12 2 21 10V21H15V14H9V21H3Z"/></svg>홈으로 돌아가기</button><div class="paper brief"><div aria-hidden="true" class="clip"></div><div class="mini">비가 삼킨 거리 편</div><h2>수사관 임명</h2><p class="msg">수사관님께 두 번째 사건을 맡깁니다.<br/>지리시에서 도로 한 곳이 물에 잠겼습니다.<br/><strong>침수가 반복되는 원인을 밝혀 주세요.</strong></p><div class="identity" id="briefIdentity"></div><div class="next-actions"><button class="small-btn" id="edit1">◂ 정보 수정</button><button class="main-button" id="startCase">수사 시작 ▸</button></div></div></section>
 <section class="screen" id="page5" aria-label="조사관 A 대화"><div class="story-scene"><div class="story-tint"></div>
@@ -3388,8 +3387,7 @@ $('.dialogue-panel').insertAdjacentHTML('beforeend','<div id="tools"></div>')
 function fit(){stage.style.setProperty('--ui-scale',Math.min(innerWidth/1920,innerHeight/1080))}
 onresize=fit;fit()
 function memo(t){$('#memo p').textContent=t;el('memo').showModal()}
-el('agentForm').onsubmit=e=>{e.preventDefault();agent=['grade','classNum','studentNum','studentName'].map((k,i)=>el(k).value.trim()+(['학년','반','번',''][i])).join(' ');if(['grade','classNum','studentNum','studentName'].some(k=>!el(k).value.trim())){el('formError').textContent='학년과 반, 번호, 이름을 입력하거나 바로 시작을 누르세요.';return}show(2)}
-el('resume').onclick=()=>{agent='특별수사관';show(2)}
+el('agentForm').onsubmit=e=>{e.preventDefault();agent=['grade','classNum','studentNum','studentName'].map((k,i)=>el(k).value.trim()+(['학년','반','번',''][i])).join(' ');if(['grade','classNum','studentNum','studentName'].some(k=>!el(k).value.trim())){el('formError').textContent='학년과 반, 번호, 이름을 입력하세요.';return}show(2)}
 el('edit1').onclick=()=>show(1)
 el('startCase').onclick=()=>{
  const root=document.documentElement
@@ -3468,7 +3466,7 @@ function renderScene(n){
  clearInterval(timer);clearInterval(stepper);cancelAnimationFrame(loop);cancelAnimationFrame(drainFrame);window.onkeydown=null
  p=n
  const position=sceneOrder.indexOf(n)+1
- document.title='도시 환경 수사국 · 비가 삼킨 거리  V066 | '+(n===32?'수사 보고서':position+' / '+sceneOrder.length);let id=n<3?'page'+n:texts[n]||[24].includes(n)?'page5':'case'
+ document.title='도시 환경 수사국 · 비가 삼킨 거리  V067 | '+(n===32?'수사 보고서':position+' / '+sceneOrder.length);let id=n<3?'page'+n:texts[n]||[24].includes(n)?'page5':'case'
  stage.dataset.step=n;stage.dataset.page=n<3?n:5;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id===id))
  el('commonTop').hidden=el('status').hidden=n<3;el('pageNum').textContent=position;el('pageTotal').textContent=sceneOrder.length;tools.innerHTML=sheet.innerHTML='';sheet.className='';ok()
  el('back').textContent=n===32?'◂ 보고서 수정':'◂ 이전으로'
