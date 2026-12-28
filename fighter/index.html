@@ -3,14 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V119</title>
+    <title>GEO FIGHTER · V120</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
     <link rel="stylesheet" href="css/online.css">
     <link rel="stylesheet" href="css/channel.css?v=117">
     <link rel="stylesheet" href="css/versus.css?v=117">
-  <script defer src="js/visits.js" data-game="fighter"></script></head>
+  <script defer src="js/visits.js" data-game="fighter"></script><style>
+#gf-close{width:auto;height:36px;border-radius:6px;padding:0 12px;border:1px solid #8aaed9;color:#fff;background:#102346;font:bold 14px/1.2 sans-serif;white-space:nowrap}
+#gf-policy{margin:auto;padding:0;width:min(660px,94vw);max-width:94vw;max-height:90dvh;color:#e5edf9;background:#101e35;border:1px solid #486681;border-radius:14px;overflow:hidden;font:15px/1.7 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;text-align:left;letter-spacing:normal}
+#gf-policy::backdrop{background:#040a16cc}
+#gf-policy .head{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:64px;border-bottom:1px solid #344863}
+#gf-policy h2{margin:0;font:bold 20px/1.3 sans-serif;color:white}
+#gf-policy .copy{max-height:calc(90dvh - 68px);overflow:auto;overscroll-behavior:contain;padding:20px;touch-action:pan-y;user-select:text}
+#gf-policy h3{font:bold 17px/1.5 sans-serif;color:#ffda62;margin:20px 0 8px}
+#gf-policy h3:first-child{margin:0 0 8px}
+#gf-policy p{margin:0 0 10px}
+#gf-policy a{color:#8ae5ff;text-decoration:underline}
+
+
+#menu-status:empty{display:none}
+#title-screen #title-menu #gf-policy-open{grid-column:1/-1;justify-self:center;align-self:center;width:auto;height:42px;padding:0 14px;background:transparent;color:#ccd9ef;border:1px solid transparent;border-radius:5px;font:600 19px/1.2 sans-serif;letter-spacing:0;box-shadow:none;text-decoration:underline;text-underline-offset:4px}
+.mobile-layout #title-screen #title-menu #gf-policy-open{height:30px;font-size:13px}
+@media(max-height:360px){.mobile-layout #title-screen #title-menu #gf-policy-open{height:25px;font-size:12px}}
+</style>
+</head>
   <body>
     <main>
       <header inert>
@@ -99,7 +117,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V119
+        HUMBOLDT SQUID STUDIO　 /　 V120
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -120,6 +138,7 @@
           <button id="menu-custom" class="menu-choice" type="button">캐릭터 살펴보기<span aria-hidden="true">▶</span></button>
           <button id="menu-study" class="menu-choice" type="button">지도 학습<span aria-hidden="true">▶</span></button>
           <button id="menu-help" class="menu-choice" type="button">게임 방법<span aria-hidden="true">▶</span></button>
+          <button type="button" id="gf-policy-open" aria-haspopup="dialog">개인정보 처리방침</button>
           <div id="menu-status" role="status" aria-live="polite"></div>
         </div>
         <div id="ai-choice" class="title-menu" role="group" aria-labelledby="ai-heading" hidden>
@@ -269,7 +288,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V119</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V120</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -283,6 +302,23 @@
       </div>
     </main>
     <a id="studio-home" href="https://www.geogame.co.kr/">← 홈화면으로 돌아가기</a>
+<dialog id="gf-policy" aria-labelledby="gf-policy-title"><div class="head"><h2 id="gf-policy-title">개인정보 처리방침</h2><button id="gf-close" type="button" autofocus>닫기</button></div>
+<div class="copy" tabindex="0"><h3>1. 게임 내 정보 처리</h3>
+<p>온라인 대전과 교실 대전에서는 임시 플레이어 번호가 자동으로 부여됩니다. 실시간 경기 진행과 정답 판정을 위해 답변과 경기 기록이 Cloudflare 서버에서 처리됩니다. 교실은 개설 후 최대 2시간 동안 유지되며 종료 후 관련 정보는 삭제됩니다.</p>
+<h3>2. 웹사이트 접속 기록</h3>
+<p>홈페이지는 GitHub Pages를 통해 제공됩니다. GitHub는 보안을 위해 방문자의 IP 주소를 기록·저장합니다. 자세한 내용은 <a href="https://docs.github.com/ko/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 처리방침</a>을 참고해 주세요.</p>
+<p>실시간 대전과 비정상적인 접속 방지를 위해 Cloudflare 서비스를 이용하며 IP 주소와 접속 관련 정보가 처리될 수 있습니다. 자세한 내용은 <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare 개인정보 처리방침</a>을 참고해 주세요.</p>
+<p>홈페이지와 게임의 일별·누적 방문 횟수를 집계하기 위해 Cloudflare 서비스를 이용합니다. 같은 탭에서 중복 집계를 줄이기 위해 방문 날짜를 탭에 임시로 저장합니다. 집계 요청에는 플레이어 번호와 답변 및 경기 기록이 포함되지 않습니다.</p>
+<h3>3. 문의</h3><p>개인정보 관련 문의: HUMBOLDT SQUID STUDIO · <a href="mailto:eps7171@naver.com">eps7171@naver.com</a>. 이메일 문의 시에는 답변에 필요한 최소한의 정보만 보내 주세요.</p></div></dialog>
+<script>
+(()=>{
+ const panel=document.getElementById('gf-policy');
+ document.getElementById('gf-policy-open').onclick=()=>{panel.showModal();panel.querySelector('.copy').scrollTop=0};
+ document.getElementById('gf-close').onclick=()=>panel.close();
+ panel.addEventListener('keydown',e=>e.stopPropagation());
+ panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}});
+})();
+</script>
     <button type="button" id="menu-full">전체화면</button><span id="fs-note" hidden>브라우저 전체화면 기능을 이용해 주세요.</span>
   <dialog id="rank-dialog" aria-labelledby="rank-title">
       <div class="rank-head"><strong id="rank-title" class="rank-heading">승리 순위표</strong><button id="rank-close">닫기　×</button></div>
