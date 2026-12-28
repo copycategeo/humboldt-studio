@@ -90,6 +90,7 @@ const net=(()=>{
  $('duel-mode').onclick=()=>{cup=false;open(true)};
  $('cup-mode').onclick=()=>{cup=true;open(true)};
  $('cup-exit').onclick=()=>{
+  if(!active&&lastBoard?.me&&!lastBoard.done&&lastBoard.rounds.length&&lastBoard.rounds.at(-1).some(g=>g.winner===lastBoard.me)&&!confirm('대진표를 나가면 다음 경기에 참가할 수 없습니다. 나갈까요?'))return;
   stop();board.hidden=true;gameId=null;viewing=false;
   if(classroom.session?.owner)classroom.show();else checkIn()
  };
@@ -244,7 +245,16 @@ const net=(()=>{
    stageView()
   },staging.heroes[seat])
  };
+ $('intro-back').onclick=returnFromMatch;
+ function returnFromMatch(){
+  if(!active)return;
+  if(seat>=0&&state!=='over'&&!confirm(cup?'나가면 기권 처리됩니다. 토너먼트에서 나갈까요?':'현재 대전을 종료하고 대기실로 돌아갈까요?'))return;
+  if(!cup)return leaveRoom();
+  if(viewing&&socket?.readyState===1)return socket.send(JSON.stringify({view:-1}));
+  backToBoard();$('cup-exit').click()
+ }
  function leaveRoom(text=''){
+  roundCue();
   const mine=seat>=0?(staging?.heroes[seat]??latest?.heroes[seat]):null;
   staging=null;versus.hide();stop();
   if(editing)closeRoster(false);
@@ -262,6 +272,9 @@ const net=(()=>{
  }
  $('vs-leave').onclick=$('vs-return').onclick=()=>leaveRoom();
  function backToBoard(){
+  roundCue();
+  gameMain.classList.remove('net-match');$('net-side').hidden=true;
+  $('pause').onclick=toggle;$('pause').textContent='Ⅱ';
   versus.hide();
   active=false;latest=null;state='ready';paused=false;who=-1;ko=heavy=decisive=special=false;entry.value='';entry.blur();winAge=0;
   $('stage').classList.remove('finished');$('back').style.filter='';$('banner').hidden=true;
@@ -307,6 +320,7 @@ const net=(()=>{
   }
  }
  function apply(m){
+  roundCue();
   staging=null;
   if(m.phase==='ready')versus.show(m,seat,'');else versus.hide();
   $('vs-return').hidden=cup||m.phase!=='over'||seat<0;
@@ -318,7 +332,7 @@ const net=(()=>{
    for(let i=0;i<2;i++)$('fighter-name'+i).textContent=(seat===i?'나 · ':'')+m.labels[i];
    gameMain.classList.add('net-match');
    $('net-side').hidden=false;$('net-side').textContent=seat<0?'관전':(seat+1)+'P';
-   $('pause').textContent=cup&&viewing?'목록':'종료';$('pause').title='채널 나가기';$('pause').onclick=()=>!cup?leaveRoom():viewing?socket.send(JSON.stringify({view:-1})):location.reload();
+   $('pause').textContent=cup&&viewing?'대진표로 돌아가기':'← 돌아가기';$('pause').title='돌아가기';$('pause').onclick=returnFromMatch;
    document.querySelector('footer small').textContent=publicMode?'온라인 대전　·　'+room+'번 방':local?(cup?(classroom.session?.size||10)+'인 토너먼트':room+'번 방'):'온라인 대전　·　'+code;
    scheduleResize()
   }
@@ -330,7 +344,7 @@ const net=(()=>{
   hp=m.hp;energy=m.energy;blocked=m.blocked;special=m.special;decisive=m.decisive;
   ko=hp.includes(0);heavy=special&&!blocked;bot=Infinity;paused=false;
   $('banner').hidden=true;$('stage').classList.remove('finished');
-  $('answer').inert=seat<0||state==='ready'||state==='over'||state==='intermission';
+  $('answer').inert=seat<0||state==='ready'||state==='over'||state==='intermission'||state==='roundIntro';
   if(fresh){entry.value='';say('');$('call').className='';hint('');freeze=0}
   if(m.q!==undefined&&cur!==duelCountries[m.q]||state==='ask'){
    cur=duelCountries[m.q];map()
@@ -344,13 +358,18 @@ const net=(()=>{
    hint('정답　'+cur[1].split('/')[0]+(blocked?'　·　방어 성공':''));
    say(who<0?'시간 초과':ko?'K.O.':'');entry.value=''
   }
-  if(state==='intermission'){say(roundText(m.roundWinner));hint('다음 라운드 준비 중');entry.value=''}
+  if(state==='intermission'||state==='roundIntro'){
+   say('');hint('');entry.value='';
+   if(state==='roundIntro')$('atlas').getContext('2d').clearRect(0,0,$('atlas').width,$('atlas').height)
+  }
   if(state==='over'){finish();if(cup)$('banner').hidden=true;else if(seat<0)$('banner').textContent='대기실'}
  }
  function tick(){
   if(disconnected)return;
   t=base+(performance.now()-stamp)/1000;
   const left=Math.max(0,latest.until/1000-t),playing=state==='ask'||state==='wind';
+  if(state==='intermission')verdictCue(latest.roundWinner,latest.expired,left);
+  if(state==='roundIntro')introCue(left);
   $('clock').textContent=Math.min(60,Math.ceil(Math.max(0,latest.end/1000-t-(['cinema','closing'].includes(state)?left:0))));
   $('seconds').textContent=playing?left.toFixed(1)+'초':'';
   $('timebar').style.width=playing?Math.min(100,100*left/(state==='ask'?(latest.questionSeconds??10):move.time))+'%':'0%'

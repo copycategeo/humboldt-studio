@@ -71,3 +71,18 @@ body .tools #full{width:auto;font-size:16px;padding:0 12px;white-space:nowrap}
  .mobile-layout #class-panel button{height:30px;margin-top:0}
  .mobile-layout #class-note{min-height:0;margin:4px 0}
 }
+#studio-home,#intro-back{position:fixed;left:10px;top:8px;height:36px;display:inline-flex;align-items:center;z-index:10000;background:#102346;border:1px solid #8aaed9;border-radius:6px;color:#fff;text-decoration:none;font:bold 14px/1.2 sans-serif;padding:0 14px}
+#studio-home:is(:hover,:focus-visible),#intro-back:hover{background:#ffda72;color:#132340}
+body:has(#title-menu[hidden]) #studio-home,body:has(#title-screen[hidden]) #studio-home,.net-match #battle-back,#vs-room:has(#vs-actions:not([hidden])) #intro-back{display:none}
+#intro-back{position:absolute;top:2%;left:2%;height:48px;font-size:20px}
+.tools #battle-back,.net-match .tools #pause{width:auto;white-space:nowrap;font-size:18px;padding:0 12px}
+.mobile-layout .tools #battle-back,.mobile-layout.net-match .tools #pause{width:auto;font-size:11px;padding:0 5px}
+.mobile-layout #intro-back{font-size:12px;height:28px;top:4px;left:4px}
+@media(max-width:750px),(max-height:540px){#studio-home{font-size:11px;top:3px;left:4px;height:26px;padding:0 6px}}
+@media(max-width:440px){.mobile-layout .brand{font-size:16px}.mobile-layout .brand svg{display:none}.mobile-layout .tools{gap:2px}}
+#stage{container-type:inline-size}
+#round-cue{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:6;background:linear-gradient(transparent 17%,#050a2299 50%,transparent 83%);gap:1.6cqw}
+#round-cue strong{font:italic 1000 13cqw/1.12 Impact,"Arial Black",sans-serif;color:#ffdf70;letter-spacing:-.035em;-webkit-text-stroke:.45cqw #1b1021;paint-order:stroke fill;text-shadow:0 .55cqw #be4e26,0 1.1cqw #170e24,0 0 4cqw #ff8b2755;white-space:nowrap}
+#round-cue[data-type=fight] strong{font-size:17cqw;color:#fff7dd}
+#round-cue span{font:bold clamp(13px,3.5cqw,48px)/1.32 sans-serif;text-align:center;padding:.28em .8em;background:#0b1129ed;border-block:2px solid #f8c361;color:#fff1c4;max-width:96%;overflow-wrap:anywhere}
+#round-cue span:empty{display:none}

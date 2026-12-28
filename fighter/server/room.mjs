@@ -100,15 +100,22 @@ export class Room {
   const s=this.s;
   const win=s.hp[0]===s.hp[1]?-1:Number(s.hp[1]>s.hp[0]);
   s.roundWinner=win;
-  if(win>=0&&++s.wins[win]===this.goal)return this.update('over',0);
-  this.update('intermission',Date.now()+2500)
+  s.expired=!s.hp.includes(0);
+  if(win>=0)s.wins[win]++;
+  if(!s.expired&&s.wins.includes(this.goal))return this.update('over',0);
+  this.update('intermission',Date.now()+(s.expired?2850:1650))
  }
  advance(){
   const s=this.s,i=s.who,j=1-i;
   if(this.closed)return;
   if(s.phase==='intermission'){
-   Object.assign(s,{hp:[100,100],energy:[0,0],roundNo:1+s.wins[0]+s.wins[1],end:Date.now()+60000});
-   return this.ask()
+   if(s.wins.includes(this.goal))return this.update('over',0);
+   const until=Date.now()+2300;
+   Object.assign(s,{hp:[100,100],energy:[0,0],roundNo:1+s.wins[0]+s.wins[1],end:until+60000,q:undefined,who:-1,special:false,decisive:false,blocked:false});
+   return this.update('roundIntro',until)
+  }
+  if(s.phase==='roundIntro'){
+   s.end=Date.now()+60000;return this.ask()
   }
   if(s.phase==='ready')return this.ask();
   if(s.phase==='result'||s.phase==='ask'&&Date.now()>=s.end){

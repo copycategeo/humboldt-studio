@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V096 · TEST</title>
+    <title>GEO FIGHTER · V097</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/study.css">
     <link rel="stylesheet" href="css/online.css">
     <link rel="stylesheet" href="css/channel.css">
     <link rel="stylesheet" href="css/versus.css">
-  </head>
+  <script defer src="js/visits.js" data-game="fighter"></script></head>
   <body>
     <main>
       <header inert>
@@ -30,7 +30,7 @@
         </div>
         <div class="tools">
           <small id="net-side" hidden></small>
-          <button id="pause" title="대전 시작">▶</button
+          <button id="battle-back" type="button">← 돌아가기</button><button id="pause" title="대전 시작">▶</button
           ><button id="full" title="전체 화면">
             <svg
               width="25"
@@ -93,19 +93,20 @@
           <div id="call"></div>
           <button id="banner" type="button" hidden>재대결</button>
           <button id="vs-return" hidden>대기실</button>
+          <div id="round-cue" role="status" hidden><strong></strong><span></span></div>
           <div id="vs-cue" hidden></div>
           <div id="location">⚑　서울 · 경복궁</div>
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V096 · TEST
+        HUMBOLDT SQUID STUDIO　 /　 V097
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
         <aside>
           <h1 id="title"></h1>
           <p id="summary"></p>
-          <button id="go">계속하기</button><button id="reset">처음부터</button>
+          <button id="go">계속하기</button><button id="reset">메인으로 돌아가기</button>
         </aside>
       </div>
       <div id="title-screen" aria-label="메인 화면">
@@ -204,7 +205,7 @@
           </div>
         </div>
         <div id="cup-board" hidden>
-          <div class="cup-head"><h2>토너먼트</h2><button id="cup-exit">나가기</button></div>
+          <div class="cup-head"><h2>토너먼트</h2><button id="cup-exit">← 돌아가기</button></div>
           <div id="cup-status" role="status"></div><div id="cup-pages" hidden><button id="cup-prev">◀ 이전</button><span></span><button id="cup-next">다음 ▶</button></div>
           <div id="cup-grid"></div>
           <div id="cup-note"></div>
@@ -263,12 +264,12 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V096 · TEST</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V097</span></div>
       </div>
       <div id="vs-room" hidden>
-        <canvas id="vs-screen" width="1600" height="900"></canvas>
+        <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
         <div id="vs-actions">
-          <button id="vs-leave">대기실</button><button id="vs-pick">캐릭터 변경</button><select id="vs-level" aria-label="대전 난이도">
+          <button id="vs-leave">← 돌아가기</button><button id="vs-pick">캐릭터 변경</button><select id="vs-level" aria-label="대전 난이도">
            <option value="0">쉬움 · 30개국 · 10초</option>
            <option value="1" selected>보통 · 60개국 · 10초</option>
            <option value="2">어려움 · 100개국 · 10초</option>
@@ -276,6 +277,7 @@
         </div>
       </div>
     </main>
+    <a id="studio-home" href="https://www.geogame.co.kr/">← 홈화면으로 돌아가기</a>
     <button type="button" id="menu-full">전체화면</button><span id="fs-note" hidden>브라우저 전체화면 기능을 이용해 주세요.</span>
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>

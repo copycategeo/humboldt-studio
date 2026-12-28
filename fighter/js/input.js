@@ -42,7 +42,19 @@ function toggle() {
   if (!paused) focusInput(true);
 }
 $("pause").onclick = toggle;
-$("reset").onclick = () => location.reload();
+function exitPractice(){
+  if(state!=='over'&&!confirm('진행 중인 AI 대전을 끝내고 게임 메인으로 돌아갈까요?')){
+    last=performance.now();if(!paused)focusInput(true);return
+  }
+  roundCue();nextRival=false;paused=false;state='ready';entry.blur();entry.value='';
+  $('shade').hidden=$('banner').hidden=true;
+  $('stage').classList.remove('finished');$('back').style.filter='';
+  $('title-screen').hidden=false;$('title-menu').hidden=false;
+  formatStep(false);
+  for(const el of document.querySelectorAll('main > header,main > section,main > footer,#shade,#answer'))el.inert=true;
+  $('menu-ai').focus({preventScroll:true});scheduleResize()
+}
+$('reset').onclick=$('battle-back').onclick=exitPractice;
 $("go").onclick = () => {
   if (state == "over") {
     if(nextRival)return;

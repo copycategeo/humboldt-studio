@@ -82,10 +82,10 @@ const versus=(()=>{
  function paint(now){
   anim=0;const time=Math.max(0,(now-stamp)/1000);
   if(intro&&time>=2.5){
-   panel.hidden=true;cue.hidden=false;cue.textContent=time<3.5?'ROUND 1':'FIGHT';
-   const phase=time<3.5?time-2.5:time-3.5;
+   panel.hidden=true;cue.hidden=false;cue.textContent=time<3?'ROUND 1':time<3.5?'READY':'FIGHT';
+   const phase=time<3?time-2.5:time<3.5?time-3:time-3.5;
    cue.style.transform='scale('+(1+.65*(1-smooth(phase/.18)))+')';
-   cue.style.opacity=1-smooth((phase-(time<3.5?.8:.34))/.16)
+   cue.style.opacity=1-smooth((phase-.36)/.16)
   }else{
    g.clearRect(0,0,1600,900);if(intro)clash(time);else lobby(time)
   }

@@ -23,6 +23,7 @@ function startSeries(){
  usedArenas=[];opponentIndex=0;startRival()
 }
 function startRival(){
+ roundCue();
  nextRival=false;winAge=0;paused=false;last=performance.now();
  fighterIDs[1]=opponents[opponentIndex];
  for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;
@@ -48,15 +49,35 @@ function showScore(){
 function roundText(win){
  return win<0?'무승부 · 라운드 재경기':win+1+'P 라운드 승리'
 }
+let lastVictor=-1,expired=false;
+function roundCue(label='',detail=''){
+ const el=$('round-cue');
+ if(!label){el.hidden=true;return}
+ if(!el.hidden&&el.firstElementChild.textContent===label&&el.lastElementChild.textContent===detail)return;
+ el.hidden=false;el.firstElementChild.textContent=label;el.lastElementChild.textContent=detail;
+ el.dataset.type=detail?'result':label==='FIGHT'?'fight':'round';
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  el.firstElementChild.animate([{transform:'scale(1.23)',opacity:0},{transform:'scale(.97)',opacity:1,offset:.75},{transform:'scale(1)'}],{duration:180})
+}
+function verdictCue(win,timeout,left){
+ if(timeout&&left>1.65)return roundCue('TIME OVER');
+ if(win<0)return roundCue('DRAW','무승부 · 같은 라운드 재경기');
+ const name=$('fighter-name'+win).textContent;
+ roundCue((win+1)+'P WIN',name+' · '+(wins.includes(matchGoal)?'최종 승리':'라운드 승리'))
+}
+function introCue(left){
+ roundCue(left>1.45?'ROUND '+roundNo:left>.65?'READY':'FIGHT')
+}
 function aiRoundEnd(){
- const win=hp[0]===hp[1]?-1:Number(hp[1]>hp[0]);
+ const win=lastVictor=hp[0]===hp[1]?-1:Number(hp[1]>hp[0]);
+ expired=!hp.includes(0);
  if(win>=0)wins[win]++;
  showScore();
- if(wins.includes(matchGoal))return finish();
- state='intermission';breakUntil=t+2.5;
+ if(!expired&&wins.includes(matchGoal))return finish();
+ state='intermission';breakUntil=t+(expired?2.85:1.65);
  entry.value='';$('answer').inert=true;
  $('seconds').textContent='';$('timebar').style.width='0%';
- say(roundText(win));hint(win<0?'같은 라운드를 다시 시작합니다.':'다음 라운드 준비 중')
+ say('');hint('');verdictCue(win,expired,breakUntil-t)
 }
 let aiLevel=1,aiOpener=-1;
 function preparePractice(){
@@ -224,6 +245,7 @@ function resolve() {
   hud();
 }
 function finish() {
+  roundCue();
   state='over';
   winAge=0;
   entry.blur();entry.value='';
@@ -252,11 +274,19 @@ function tick() {
   if(net.active)return net.tick();
   if (paused || ["ready", "over"].includes(state)) return;
   if(state==='intermission'){
-    if(t<breakUntil)return;
+    if(t<breakUntil)return verdictCue(lastVictor,expired,breakUntil-t);
+    if(wins.includes(matchGoal))return finish();
     roundNo=1+wins[0]+wins[1];showScore();hp=[100,100];energy=[0,0];hud();
-    $('answer').inert=false;$('clock').textContent='60';start=t;next();return;
+    $('clock').textContent='60';state='roundIntro';breakUntil=t+2.3;
+    $('atlas').getContext('2d').clearRect(0,0,$('atlas').width,$('atlas').height);
+    return introCue(2.3)
+  }
+  if(state==='roundIntro'){
+    if(t<breakUntil)return introCue(breakUntil-t);
+    roundCue();$('answer').inert=false;start=t;next();return;
   }
   const age=t-round;
+  if(state==='ask'&&t>=start+60){$('clock').textContent='0';return aiRoundEnd()}
   if (state === 'ask' && age >= bot) strike(1, round+bot);
   if (state === 'wind') {
     const deadline=first+move.time;
@@ -319,7 +349,7 @@ function tick() {
 }
 function submit() {
   if(net.active)return net.answer();
-  if (paused || state==="intermission" || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
+  if (paused || state==="intermission" || state==="roundIntro" || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
   advance(performance.now());
   let v = entry.value.replace(/\s/g, "").toUpperCase();
   if (state == "ready") begin();

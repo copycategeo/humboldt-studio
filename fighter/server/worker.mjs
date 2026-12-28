@@ -1,3 +1,5 @@
+import {visits} from './visits.mjs';
+export {PlayCounts} from './visits.mjs';
 export {PublicPlay} from './public.mjs';
 import {Room,params} from './room.mjs';
 import {Cup} from './cup.mjs';
@@ -30,6 +32,7 @@ export class CreationLimit {
 export default {
  async fetch(req,env){
   const url=new URL(req.url),path=url.pathname;
+  if(path==='/duel/visits')return visits(req,env,url);
   if(!path.startsWith('/duel/'))return env.ASSETS.fetch(req);
   if(req.headers.get('Origin')!==url.origin)return fail(403);
   if(path.startsWith('/duel/public/')){
