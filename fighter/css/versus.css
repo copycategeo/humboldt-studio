@@ -17,3 +17,57 @@
 .mobile-layout #vs-level{height:36px;font-size:13px;padding:0 3px}
 .mobile-layout:not(.wide-layout) #vs-actions{flex-wrap:wrap}
 .mobile-layout:not(.wide-layout) #vs-level{order:-1;flex-basis:80%}
+#class-forms #class-settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#class-settings label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:17px}
+#class-settings input{width:80px;max-width:110px}
+#class-panel .remote-box{margin:auto}
+#cup-pages{display:flex;align-items:center;justify-content:center;gap:15px}
+#cup-pages button{height:35px;font-size:15px}
+#cup-grid{overflow:auto}
+#cup-grid.large-stage{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,1fr)}
+#cup-grid .cup-col button:before,#cup-grid .cup-col button:after{display:none}
+.mobile-layout #cup-grid{--col-min:180px}
+.mobile-layout #cup-grid.large-stage{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(4,minmax(94px,1fr))}
+.mobile-layout #class-settings label{font-size:14px}
+.mobile-layout #class-settings input{padding:5px}
+.mobile-layout .duel #room-tools button{font-size:clamp(11px,3vw,14px);min-width:0;white-space:nowrap}
+#menu-full,#fs-note{position:fixed;z-index:10000;right:10px;top:8px;height:36px;padding:0 14px;background:#102346;color:#fff;border:1px solid #8aaed9;font:bold 14px/1.2 sans-serif;border-radius:6px}
+#fs-note{top:51px;line-height:34px}
+body:has(#title-screen[hidden]):has(#vs-room[hidden]) #menu-full{display:none}
+#menu-full:hover,#full:hover{background:#ffda72;color:#132340}
+body .tools #full{width:auto;font-size:16px;padding:0 12px;white-space:nowrap}
+.mobile-layout .tools #full{font-size:11px;padding:0 5px}
+.score-wrap{position:relative;text-align:center}
+#round-score{position:absolute;top:97%;left:50%;transform:translateX(-50%);color:#ffdf84;padding:3px 9px;white-space:nowrap;background:#101a33ed;border-radius:5px;font:bold 17px/1.2 sans-serif;z-index:3}
+.mobile-layout #round-score{font-size:11px;padding:2px 4px}
+@media(max-width:750px),(max-height:540px){#menu-full{font-size:11px;top:3px;right:4px;height:26px;padding:0 6px}}
+.cup-head{padding-right:124px}
+@media(max-width:750px),(max-height:540px){.cup-head{padding-right:92px}.cup-head h2{font-size:16px}}
+#ai-choice [data-goal]{justify-content:space-between;padding:0 9%}
+#ai-choice [data-goal] small{font-size:.65em}
+#class-settings select,#vs-goal{color:#ffdf84;background:#112848;border:1px solid #d6ad58;font:700 16px sans-serif;min-width:0;padding:7px}
+#class-settings select{width:100%}
+#vs-goal{height:66px;font-size:22px}
+#vs-goal:disabled{opacity:1}
+.mobile-layout #vs-goal,.mobile-layout #class-settings select{font-size:13px;padding:0 3px;height:36px}
+.mobile-layout:not(.wide-layout) #vs-level{flex-basis:52%}
+.mobile-layout:not(.wide-layout) #vs-goal{order:-1;flex-basis:35%}
+.mobile-layout:not(.wide-layout) #class-forms #class-settings{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+@media(max-width:600px){.mobile-layout #vs-actions button{padding:0 4px;font-size:12px}}
+#location{background:#080d1fb8;color:#fff2d7;padding:4px 9px;font-weight:600;letter-spacing:0;border-radius:4px;pointer-events:none}
+.mobile-layout #location{padding:2px 4px}
+#class-panel{grid-template-columns:minmax(0,1fr)}
+#class-panel .remote-box,#class-forms,#class-forms>div,#class-settings label{min-width:0}
+.mobile-layout #class-panel .remote-box{width:min(100%,760px);box-sizing:border-box}
+@media(max-height:480px) and (orientation:landscape){
+ .mobile-layout #class-panel{padding:4px}
+ .mobile-layout #class-panel .remote-box{padding:8px 12px}
+ .mobile-layout #class-panel h2{margin:0 0 4px;font-size:18px}
+ .mobile-layout #class-forms{gap:4px}
+ .mobile-layout #class-forms small{font-size:12px;line-height:1.25}
+ .mobile-layout #class-forms input,.mobile-layout #class-forms select{height:29px;padding:2px 5px}
+ .mobile-layout #class-forms #class-settings{gap:5px 10px}
+ .mobile-layout #class-settings label{flex-wrap:nowrap;white-space:nowrap}
+ .mobile-layout #class-panel button{height:30px;margin-top:0}
+ .mobile-layout #class-note{min-height:0;margin:4px 0}
+}

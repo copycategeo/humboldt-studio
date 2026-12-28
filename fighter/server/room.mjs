@@ -1,7 +1,8 @@
+import '../data/arenas.js';
 import answers,{quizSeconds as seconds,shuffledQuiz} from './answers.mjs';
 const lengths=[920,1020,1120,1020];
 export class Room {
- constructor(empty=()=>{}){this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
+ constructor(empty=()=>{}){this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
  send(c,msg){if(c.readyState===1)c.send(JSON.stringify(msg))}
  broadcast(msg){for(const c of this.clients)this.send(c,msg)}
  sync(c){this.send(c,{...this.s,now:Date.now()})}
@@ -11,10 +12,10 @@ export class Room {
   if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
  staging(){
-  this.broadcast({staging:true,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived})
+  this.broadcast({staging:true,goal:this.goal,fixed:this.fixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived})
  }
  join(c,role,hero,label){
-  if(this.closed||role==='watch'&&this.players.length!==2||role==='host'&&this.clients.size||role!=='host'&&!this.players.length||role!=='watch'&&this.players.length>=2||this.clients.size>=22){
+  if(this.closed||role==='watch'&&this.players.length!==2||role==='host'&&this.clients.size||role!=='host'&&!this.players.length||role!=='watch'&&this.players.length>=2||this.clients.size>=(this.maxClients??22)){
    c.close(4001,'unavailable');return
   }
   this.clients.add(c);
@@ -34,7 +35,9 @@ export class Room {
    if(seat<0)return;
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(!this.s){
-    if(Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&!this.ready.has(seat)){
+    if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
+     if(this.goal!==m.goal){this.goal=m.goal;this.ready.clear();this.staging()}
+    }else if(Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&!this.ready.has(seat)){
      if(this.levels[seat]!==m.level){
       this.levels[seat]=m.level;this.ready.clear();this.staging()
      }
@@ -62,7 +65,8 @@ export class Room {
  }
  begin(){
   this.ready.clear();this.deck=[];this.moves=[];
-  this.s={level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
+  this.arena=globalThis.GEO_ARENAS.pick(this.players.map(p=>p.hero),this.arena);
+  this.s={arena:this.arena,goal:this.goal,wins:[0,0],roundNo:1,level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
   this.update('ready',this.s.end-60000)
  }
  pick(a,size){
@@ -92,12 +96,23 @@ export class Room {
    this.update('wind',now+lengths[s.move])
   }else{s.blocked=true;s.guardAt=now;this.update('wind',s.until)}
  }
+ finishRound(){
+  const s=this.s;
+  const win=s.hp[0]===s.hp[1]?-1:Number(s.hp[1]>s.hp[0]);
+  s.roundWinner=win;
+  if(win>=0&&++s.wins[win]===this.goal)return this.update('over',0);
+  this.update('intermission',Date.now()+2500)
+ }
  advance(){
   const s=this.s,i=s.who,j=1-i;
   if(this.closed)return;
+  if(s.phase==='intermission'){
+   Object.assign(s,{hp:[100,100],energy:[0,0],roundNo:1+s.wins[0]+s.wins[1],end:Date.now()+60000});
+   return this.ask()
+  }
   if(s.phase==='ready')return this.ask();
   if(s.phase==='result'||s.phase==='ask'&&Date.now()>=s.end){
-   if(s.hp.includes(0)||Date.now()>=s.end)return this.update('over',0);
+   if(s.hp.includes(0)||Date.now()>=s.end)return this.finishRound();
    return this.ask()
   }
   if(s.phase==='wind'){

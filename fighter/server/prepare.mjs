@@ -20,4 +20,5 @@ for(const p of ['assets','css','data','js','index.html']){
  if(p==='assets'&&!existsSync(join(root,p)))continue;
  cpSync(join(root,p),join(out,p),{recursive:true});
 }
+rmSync(join(out,'js','qrcode.js'),{force:true});
 console.log('GEO FIGHTER assets ready');

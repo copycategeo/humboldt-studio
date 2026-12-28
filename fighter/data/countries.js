@@ -102,7 +102,7 @@ const duelCountries = `76 브라질 -53 -11 78
 218 에콰도르 -78 -1.5 16`.split('\n').map(s=>s.split(' '));
 const quizPools = [30,60,100].map((count,level)=>
  duelCountries.flatMap(([id],i)=>level===0?(i<32&&id!=='398'&&id!=='578'?[i]:[]):i<count?[i]:[]));
-const quizSeconds=[12,10,7];
+const quizSeconds=[10,10,10];
 function shuffledQuiz(level,previous=-1,opener=-1){
  const pool=quizPools[level].slice();
  for(let i=pool.length-1;i>0;i--){

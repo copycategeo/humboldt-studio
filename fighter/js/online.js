@@ -77,6 +77,11 @@ const net=(()=>{
  function lanMenu(){
   version++;stop();clearInterval(poll);enabled=false;
   $('remote').hidden=true;$('lobby').hidden=true;$('lan-menu').hidden=false;
+  const size=classroom.session.size||10,byes=2**Math.ceil(Math.log2(size))-size;
+  $('cup-mode').textContent=size+'인 토너먼트';
+  $('cup-guide').textContent=size+'명 참가 시 무작위 추첨'+(byes?' · 부전승 '+byes+'명':'')+' · 경기 관전 가능';
+  $('duel-mode').nextElementSibling.textContent=(classroom.session.goal===2?'3판 2선승제':'단판제')+' · 두 명이 난이도를 맞추고 준비를 누르면 시작합니다.';
+  $('cup-guide').textContent+=' · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][classroom.session.format||0];
   $('lan-guide').textContent='교실 코드　'+classroom.session.code;
   $('duel-mode').focus({preventScroll:true})
  }
@@ -90,7 +95,7 @@ const net=(()=>{
  };
  let page=0,waitingOnly=false,heroes=[];
  const pages=$('room-pages'),info=$('my-fighter');
- const selection=()=>Array.from({length:50},(_,i)=>i+1).filter(i=>!waitingOnly||counts[i-1]===1);
+ const selection=()=>Array.from({length:50},(_,i)=>i+1).filter(i=>!waitingOnly||counts[i-1]===waitingOnly);
  function preview(){
   const im=info.querySelector('img');
   im.src=GEOGRAPHER_ART[hero.value].frames[0];
@@ -112,10 +117,10 @@ const net=(()=>{
   const group=list.slice(page*6,page*6+6);
   
   $('all-rooms').setAttribute('aria-pressed',String(!waitingOnly));
-  $('open-rooms').setAttribute('aria-pressed',String(waitingOnly));
+  $('open-rooms').setAttribute('aria-pressed',String(waitingOnly===1));$('live-rooms').setAttribute('aria-pressed',String(waitingOnly===2));
   pages.querySelector('b').textContent=(page+1)+' / '+total;
   pages.firstElementChild.disabled=page===0;pages.lastElementChild.disabled=page>=total-1;
-  if(!group.length)rooms.textContent='대기 중인 방이 없습니다.';
+  if(!group.length)rooms.textContent=waitingOnly===2?'관전 가능한 방이 없습니다.':'대기 중인 방이 없습니다.';
   else if(!rooms.children.length)rooms.replaceChildren();
   while(rooms.children.length>group.length)rooms.lastElementChild.remove();
   group.forEach((id,i)=>{
@@ -148,8 +153,8 @@ const net=(()=>{
  }
  function turn(delta){if(socket||!enabled)return;page=Math.max(0,page+delta);showRooms()}
  pages.firstElementChild.onclick=()=>turn(-1);pages.lastElementChild.onclick=()=>turn(1);
- for(const id of ['all-rooms','open-rooms'])$(id).onclick=()=>{
-  if(socket||!enabled)return;waitingOnly=id==='open-rooms';page=0;showRooms();msg.textContent='참가자가 2명인 방은 학생 정보 없이 관전할 수 있습니다.'
+ for(const id of ['all-rooms','open-rooms','live-rooms'])$(id).onclick=()=>{
+  if(socket||!enabled)return;waitingOnly=id==='open-rooms'?1:id==='live-rooms'?2:0;page=0;showRooms();msg.textContent='참가자가 2명인 방은 학생 정보 없이 관전할 수 있습니다.'
  };
  function quick(n){
   if(socket||!enabled)return;
@@ -164,14 +169,27 @@ const net=(()=>{
    heroes=result;counts=result.map(r=>r.length);showRooms()
   }catch{if(v===version&&!socket)msg.textContent='교실 연결을 확인하세요. 종료된 교실은 입장할 수 없습니다.'}
  }
+ let boardPage=0,lastBoard;
+ for(const dir of [-1,1])$(dir<0?'cup-prev':'cup-next').onclick=()=>{boardPage+=dir;boardState(lastBoard)};
  function boardState(m){
+  const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
+  const title=i=>{const n=2**(total-i);return n===2?'결승':n===4?'준결승':!i&&n>size?'예선':n+'강'};
+  if(lastBoard?.rounds.length!==m.rounds.length||lastBoard.size!==size)boardPage=0;
+  lastBoard=m;
+  const big=stage>=0&&m.rounds[stage].length>8;
+  const count=stage<0?Math.ceil(size/10):big?Math.ceil(m.rounds[stage].length/8):1;
+  boardPage=Math.max(0,Math.min(boardPage,count-1));
+  $('cup-pages').hidden=count===1;$('cup-pages').querySelector('span').textContent=(boardPage+1)+' / '+count;
+  $('cup-prev').disabled=!boardPage;$('cup-next').disabled=boardPage===count-1;
+  board.querySelector('h2').textContent=size+'인 토너먼트';
   const grid=$('cup-grid');grid.replaceChildren();grid.classList.toggle('waiting-list',!m.rounds.length);
   if(!active){$('lobby').hidden=true;board.hidden=false}
   const winner=m.rounds.at(-1)?.[0]?.winner;
-  $('cup-status').textContent=m.done?'우승　'+(winner||'대회 종료'):m.rounds.length?['예선','8강','준결승','결승'][m.rounds.length-1]+' 진행 중':'참가자 '+m.players.length+' / 10　·　10명이 모이면 자동으로 시작합니다.';
+  grid.style.gridTemplateColumns='';grid.classList.toggle('large-stage',big);
+  $('cup-status').textContent=m.done?'우승　'+(winner||'대회 종료'):stage>=0?title(stage)+' 진행 중':'참가자 '+m.players.length+' / '+size+'　·　정원이 모이면 자동으로 시작합니다.';
   $('cup-note').textContent=(m.me?'나　'+m.me:'관전 중')+(m.rounds.length&&!m.done?'　·　진행 중인 경기를 누르면 관전합니다.':'');
   if(!m.rounds.length){
-   for(let i=0;i<10;i++){
+   for(let i=boardPage*10;i<Math.min(size,boardPage*10+10);i++){
     const el=document.createElement('div');el.className='player-slot'+(m.players[i]===m.me?' mine':'');
     const id=m.lineup?.[i];
     if(ROSTER[id]){
@@ -181,27 +199,26 @@ const net=(()=>{
    }
    return
   }
-  for(const [i,title] of ['예선','8강','준결승','결승'].entries()){
-   const col=document.createElement('div'),head=document.createElement('h3');col.className='cup-col';head.textContent=title;col.append(head);grid.append(col);
-   if(!m.rounds[i]){
-    const prior=m.rounds[i-1],tickets=8>>i;
-    for(let j=0;j<tickets;j++){
-     const placeholder=document.createElement('button');placeholder.disabled=true;placeholder.className='future';
-     const players=[2*j,2*j+1].map(k=>{
-      const g=prior?.[k];
-      if(g?.winner)return g.winner;
-      if(g?.status==='기권')return '기권';
-      return ['','예선','8강','준결승'][i]+' '+(i===1?(k===0?1:2):k+1)+'경기 승자'
-     });
-     placeholder.textContent=players.join('\n');col.append(placeholder)
-    }
-   }
-   for(const g of m.rounds[i]||[]){
+  function card(g,col){
     const b=document.createElement('button'),status=document.createElement('b');
     b.textContent=g.names.join('\n');b.disabled=g.status!=='진행 중'||m.playing;
     status.textContent=g.winner&&g.names.length>1?g.winner+' '+g.status:g.status+(b.disabled?'':' · 관전');
     if(g.names.includes(m.me))b.className='mine';
     b.append(status);b.onclick=()=>socket.send(JSON.stringify({view:g.id}));col.append(b)
+  }
+  if(big){for(const g of m.rounds[stage].slice(boardPage*8,boardPage*8+8))card(g,grid);return}
+  const start=Math.max(0,total-4);
+  grid.style.gridTemplateColumns='repeat('+(total-start)+',minmax(var(--col-min,0px),1fr))';
+  for(let i=start;i<total;i++){
+   const col=document.createElement('div'),head=document.createElement('h3'),slots=2**(total-i-1);
+   col.className='cup-col';col.style.gridTemplateRows='36px repeat('+slots+',minmax(76px,1fr))';
+   head.textContent=title(i);col.append(head);grid.append(col);
+   for(let j=0;j<slots;j++){
+    const g=m.rounds[i]?.[j];
+    if(g){card(g,col);continue}
+    const b=document.createElement('button');b.disabled=true;b.className='future';
+    b.textContent=[2*j,2*j+1].map(k=>m.rounds[i-1]?.[k]?.winner||title(i-1)+' '+(k+1)+'경기 승자').join('\n');
+    col.append(b)
    }
   }
  }
@@ -209,6 +226,9 @@ const net=(()=>{
  function stageView(){
   if(staging&&!editing)versus.show(staging,seat,(local?room+'번 방':'채널　'+code)+(seat<0?'　·　관전': '　·　'+(seat+1)+'P'))
  }
+ $('vs-goal').onchange=e=>{
+  if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
+ };
  $('vs-level').onchange=e=>{
   if(staging&&seat>=0&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
  };
@@ -235,7 +255,7 @@ const net=(()=>{
   $('back').style.filter='';$('banner').hidden=false;$('banner').textContent='대전 시작';
   $('net-side').hidden=true;$('net-side').textContent='';
   $('pause').onclick=toggle;$('pause').textContent='▶';$('pause').title='대전 시작';
-  gameMain.classList.remove('net-match');document.querySelector('footer small').textContent='연습 대전　 |　 ESC 일시정지';
+  gameMain.classList.remove('net-match');document.querySelector('footer small').textContent='AI 대전　 |　 ESC 일시정지';
   for(const el of document.querySelectorAll('main > header,main > section,main > footer,#answer'))el.inert=true;
   state='ready';$('clock').textContent='60';
   open(local).then(()=>{if(text&&!socket)msg.textContent=text})
@@ -299,16 +319,18 @@ const net=(()=>{
    gameMain.classList.add('net-match');
    $('net-side').hidden=false;$('net-side').textContent=seat<0?'관전':(seat+1)+'P';
    $('pause').textContent=cup&&viewing?'목록':'종료';$('pause').title='채널 나가기';$('pause').onclick=()=>!cup?leaveRoom():viewing?socket.send(JSON.stringify({view:-1})):location.reload();
-   document.querySelector('footer small').textContent=publicMode?'온라인 대전　·　'+room+'번 방':local?(cup?'10인 토너먼트':room+'번 방'):'온라인 대전　·　'+code;
+   document.querySelector('footer small').textContent=publicMode?'온라인 대전　·　'+room+'번 방':local?(cup?(classroom.session?.size||10)+'인 토너먼트':room+'번 방'):'온라인 대전　·　'+code;
    scheduleResize()
   }
   latest=m;stamp=performance.now();base=m.now/1000;t=base;last=stamp;
   state=m.phase;who=m.who??-1;previous=m.move??0;move=moves[previous];
   first=m.first/1000;guardAt=m.guardAt/1000;sceneStart=first+move.time;start=m.end/1000-60;
+  matchGoal=m.goal||1;setArena(m.arena??0);
+  wins=m.wins||[0,0];roundNo=m.roundNo||1;showScore();
   hp=m.hp;energy=m.energy;blocked=m.blocked;special=m.special;decisive=m.decisive;
   ko=hp.includes(0);heavy=special&&!blocked;bot=Infinity;paused=false;
   $('banner').hidden=true;$('stage').classList.remove('finished');
-  $('answer').inert=seat<0||state==='ready'||state==='over';
+  $('answer').inert=seat<0||state==='ready'||state==='over'||state==='intermission';
   if(fresh){entry.value='';say('');$('call').className='';hint('');freeze=0}
   if(m.q!==undefined&&cur!==duelCountries[m.q]||state==='ask'){
    cur=duelCountries[m.q];map()
@@ -322,6 +344,7 @@ const net=(()=>{
    hint('정답　'+cur[1].split('/')[0]+(blocked?'　·　방어 성공':''));
    say(who<0?'시간 초과':ko?'K.O.':'');entry.value=''
   }
+  if(state==='intermission'){say(roundText(m.roundWinner));hint('다음 라운드 준비 중');entry.value=''}
   if(state==='over'){finish();if(cup)$('banner').hidden=true;else if(seat<0)$('banner').textContent='대기실'}
  }
  function tick(){
@@ -364,12 +387,12 @@ const net=(()=>{
    $('card-name').textContent=viewer?'관전자':name;
    $('card-class').textContent=viewer?'관전할 방을 선택하세요.':Number(grade)+'학년 '+Number(group)+'반 '+Number(no)+'번';
   }
-  $('net-title').textContent=local?(cup?'10인 토너먼트':'1대1 대기실'):'온라인 대전';
+  $('net-title').textContent=local?(cup?(classroom.session?.size||10)+'인 토너먼트':'1대1 대기실'):'온라인 대전';
   $('net-id').textContent=local?(viewer?'관전 모드':cup?$('card-class').textContent+'　'+$('card-name').textContent:'교실 '+classroom.session.code):'한국 시간 기준 당일 접속 순서로 번호를 부여합니다.';
   msg.textContent='접속 확인 중…';
   if(!classroom.session||Date.now()>=classroom.session.expires){msg.textContent='교실이 만료되었습니다.';return}
   enabled=true;busy(false);
-  msg.textContent=cup?'10명 자동 추첨 · 관전자는 참가 인원에서 제외됩니다.':'참가자가 2명이 되면 관전할 수 있습니다.';
+  msg.textContent=cup?classroom.session.size+'명 자동 추첨 · 관전자는 참가 인원에서 제외됩니다.':'참가자가 2명이 되면 관전할 수 있습니다.';
   if(!cup){await refreshRooms(v);if(v!==version)return;poll=setInterval(()=>{if(!socket)refreshRooms(v)},2000)}
  }
  function remoteMenu(){

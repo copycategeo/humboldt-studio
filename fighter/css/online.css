@@ -102,13 +102,10 @@
 #class-forms button{min-width:32%}
 #class-panel button{padding:0 18px;color:white}
 #class-panel button:hover,#class-panel #join-class{background:#ffcf59;color:#142442}
-#class-qr{width:min(300px,45%);margin:6px auto;background:white}
-#class-qr svg{display:block;width:100%;height:auto}
 #share-code{font:bold 68px/1.1 monospace;letter-spacing:.12em;color:#ffdf70}
 #class-note{min-height:1.5em;margin:10px 0;color:#ffdb88}
 #class-panel p{margin:10px 0;word-break:keep-all}
 .mobile-layout #class-panel button{padding:0 7px;height:36px}
-.mobile-layout #class-qr{width:min(180px,40%)}
 .mobile-layout #share-code{font-size:36px}
 .mobile-layout #class-forms{gap:6px}
 #class-forms small{font:500 clamp(14px,1.1em,20px)/1.55 "Malgun Gothic",sans-serif;word-break:keep-all;color:#c3d4ed}

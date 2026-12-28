@@ -45,6 +45,7 @@ const classroom=(()=>{
   },Math.max(500,(saved.unusedUntil||saved.expires)-Date.now()+500))
  }
  function show(){
+  leave();
   el('remote').hidden=true;panel.hidden=false;status.textContent='';
   if(owner&&Date.now()>=owner.expires){owner=null;remember()}
   schedule();
@@ -52,8 +53,44 @@ const classroom=(()=>{
   if(!owner)return;
   el('share-code').textContent=owner.code;
   el('class-expiry').textContent='종료 예정 '+new Date(owner.expires).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
-  const qr=qrcode(0,'M');qr.addData(location.href.split('#')[0]+'#class='+owner.code);qr.make();
-  el('class-qr').innerHTML=qr.createSvgTag({cellSize:6,margin:24,scalable:true})
+  displayCount();
+  refreshCount().catch(()=>{})
+ }
+ function displayCount(){
+  el('attendance').textContent='입장 '+(owner.count??0)+' / '+owner.limit+'명　·　토너먼트 '+owner.size+'명 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][owner.format||0]
+ }
+ async function refreshCount(){
+  const saved=owner;if(!saved)return;
+  const result=await post('status?class='+saved.code,{}, {'X-Owner':saved.owner});
+  if(owner!==saved)return;
+  Object.assign(owner,result);remember();displayCount()
+ }
+ el('refresh-count').onclick=()=>run(refreshCount);
+ let line=null;
+ function leave(){
+  const c=line;line=null;current=null;if(c)c.close()
+ }
+ function admit(value){
+  leave();
+  return new Promise((resolve,reject)=>{
+   const c=line=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel/presence?class='+value);
+   let entered=false;
+   const timer=setTimeout(()=>{if(!entered)c.close()},12000);
+   c.onopen=()=>c.send('enter');
+   c.onmessage=e=>{
+    clearTimeout(timer);
+    if(line!==c)return;
+    entered=true;resolve(JSON.parse(e.data))
+   };
+   c.onclose=e=>{
+    clearTimeout(timer);
+    if(!entered)return reject(Error(e.code===4020?'교실 정원이 찼습니다.':'교실 코드와 연결 상태를 확인하세요.'));
+    if(line!==c)return;
+    line=null;
+    if(e.code===4010){owner=null;remember()}
+    location.reload()
+   }
+  })
  }
  async function run(fn){
   if(busy)return;
@@ -63,13 +100,16 @@ const classroom=(()=>{
  }
  function join(){
   if(!/^\d{6}$/.test(code.value)){status.textContent='교실 코드 6자리를 입력하세요.';return}
-  run(async()=>{current=await post('join',{code:code.value});panel.hidden=true;onEnter()})
+  run(async()=>{current=await admit(code.value);panel.hidden=true;onEnter()})
  }
  el('create-class').onclick=()=>run(async()=>{
-  owner=await post('create');remember();show()
+  const limit=el('capacity').valueAsNumber,size=el('cup-size').valueAsNumber;
+  if(!Number.isInteger(limit)||limit<2||limit>100)throw Error('교실 정원은 2~100명으로 입력하세요.');
+  if(!Number.isInteger(size)||size<2||size>Math.min(limit,64))throw Error('토너먼트 인원은 2~'+Math.min(limit,64)+'명으로 입력하세요.');
+  owner=await post('create',{limit,size,goal:+el('duel-goal').value,format:+el('cup-goal').value});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{
-  current=await post('join',{code:owner.code});
+  current=await admit(owner.code);
   delete owner.unusedUntil;remember();schedule();panel.hidden=true;onEnter()
  });
  el('join-class').onclick=join;
@@ -87,7 +127,5 @@ const classroom=(()=>{
  return {show,get session(){return current},rooms:()=>post('rooms?class='+current.code,{}, {'X-Class':current.ticket}),
  init(fn){
   onEnter=fn;
-  const invite=location.hash.match(/^#class=(\d{6})$/);
-  if(invite){code.value=invite[1];history.replaceState(null,'',location.pathname+location.search);el('title-menu').hidden=true;show();join()}
  }}
 })();

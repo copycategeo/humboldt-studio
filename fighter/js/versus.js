@@ -100,6 +100,9 @@ const versus=(()=>{
   $('vs-pick').hidden=$('vs-ready').hidden=player<0;
   if(!next){
    $('vs-pick').disabled=m.ready[player]===true;
+   const goal=$('vs-goal');
+   goal.value=m.goal||1;goal.disabled=m.fixed||player!==0||!!m.ready[0];
+   goal.title=m.fixed?'교실 개설자 설정':player===0?'경기 방식 선택':'방장 설정';
    const level=$('vs-level');
    level.hidden=player<0||!m.levels;
    level.value=String(m.levels?.[player]??1);

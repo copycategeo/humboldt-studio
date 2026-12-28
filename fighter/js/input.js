@@ -45,39 +45,43 @@ $("pause").onclick = toggle;
 $("reset").onclick = () => location.reload();
 $("go").onclick = () => {
   if (state == "over") {
-    $('stage').classList.remove('finished');
-    $('banner').hidden=true;
-    $('answer').inert=false;
-    hp = [100, 100];
-    energy = [0, 0];
-    correct = guards = 0;
-    miss = [];
-    start = t;
-    n = 0;
-    deck = [];
-    $("shade").hidden = true;
-    $("reset").hidden = false;
-    $("go").textContent = "계속하기";
-    hud();
-    next();
-    focusInput(true);
+    if(nextRival)return;
+    if(wins[0]===matchGoal)startSeries();else startRival();
   } else toggle();
 };
-$("full").onclick = async () => {
-  try {
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    } else {
-      const root = document.documentElement;
-      const request = root.requestFullscreen || root.webkitRequestFullscreen;
-      if (!request) throw new Error("fullscreen unavailable");
-      await request.call(root);
-    }
-  } catch {
-    hint(touchInput() ? "이 브라우저는 전체 화면 전환을 지원하지 않습니다." : "브라우저에서 F11 키로 전체 화면을 켜세요.");
+function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function fullLabel(){
+ const text=isFull()?'전체화면 해제':'전체화면';
+ for(const id of ['full','menu-full']){
+  $(id).title=text;$(id).setAttribute('aria-label',text);$(id).textContent=text
+ }
+ scheduleResize()
+}
+let autoFull=true;
+async function switchFull(auto=false){
+ autoFull=false;
+ try{
+  if(isFull()){
+   if(!auto)await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+  }else{
+   const root=document.documentElement;
+   await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
   }
-  focusInput();
-};
+ }catch{
+  if(!auto){
+   $('fs-note').hidden=false;
+   setTimeout(()=>$('fs-note').hidden=true,3200)
+  }
+ }
+ fullLabel()
+}
+$('menu-full').onclick=$('full').onclick=()=>switchFull();
+document.addEventListener('fullscreenchange',fullLabel);
+document.addEventListener('webkitfullscreenchange',fullLabel);
+$('title-menu').addEventListener('click',e=>{
+ if(autoFull&&fullSupported&&e.target.closest('button'))switchFull(true)
+},true);
+fullLabel();
 onkeydown = (e) => {
   if (!$("title-screen").hidden || e.isComposing || e.keyCode === 229 || composingAnswer) return;
   if (e.key == "Escape" && !["ready", "over"].includes(state)) {
@@ -94,7 +98,7 @@ onkeydown = (e) => {
   }
 };
 const fullSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) && (document.fullscreenEnabled !== false || !!document.webkitFullscreenEnabled);
-if (touchInput() && !fullSupported) $('full').hidden = true;
+if(!fullSupported){$('full').hidden=true;$('menu-full').hidden=true}
 document.onvisibilitychange = () => {
   if (document.hidden && !paused && !["over", "ready"].includes(state))
     toggle();

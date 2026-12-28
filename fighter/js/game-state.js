@@ -1,9 +1,69 @@
+const arenaFiles=GEO_ARENAS.list.map(row=>row[0]);
+let usedArenas=[];
+let arenaIndex=-1, matchGoal=1, opponents=[], opponentIndex=0, nextRival=false;
+function setArena(index){
+ if(index===arenaIndex)return;
+ arenaIndex=index;
+ $('location').textContent='⚑　'+GEO_ARENAS.list[index][1];
+ $('back').style.backgroundImage='url("assets/stage/'+arenaFiles[index]+'.webp"),url("assets/stage/courtyard.webp")';
+}
+let previousOpener=-1;
+try{previousOpener=Number(sessionStorage.getItem('geo-ai-opener')??-1)}catch{}
+function startSeries(){
+ opponents=ROSTER.map((_,i)=>i).filter(i=>i!==fighterIDs[0]);
+ for(let i=opponents.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[opponents[i],opponents[j]]=[opponents[j],opponents[i]]
+ }
+ if(opponents[0]===previousOpener&&opponents.length>1){
+  const j=1+Math.floor(Math.random()*(opponents.length-1));
+  [opponents[0],opponents[j]]=[opponents[j],opponents[0]]
+ }
+ previousOpener=opponents[0];
+ try{sessionStorage.setItem('geo-ai-opener',String(previousOpener))}catch{}
+ usedArenas=[];opponentIndex=0;startRival()
+}
+function startRival(){
+ nextRival=false;winAge=0;paused=false;last=performance.now();
+ fighterIDs[1]=opponents[opponentIndex];
+ for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;
+ if(usedArenas.length>=arenaFiles.length)usedArenas=[];
+ setArena(GEO_ARENAS.pick([fighterIDs[1]],arenaIndex,usedArenas));
+ usedArenas.push(arenaIndex);
+ $('back').style.filter='';$('stage').classList.remove('finished');
+ $('answer').inert=false;$('shade').hidden=true;$('clock').textContent='60';
+ hp=[100,100];energy=[0,0];correct=guards=0;miss=[];hud();
+ preparePractice();begin()
+}
+function aiResponseTime(random=Math.random){
+ if(random()>=.95)return Infinity;
+ const letters=Math.min(...cur[1].split('/').map(v=>v.length));
+ const base=[5,4.9,4.7,4.5,4.2,3.9,3.5,3][opponentIndex];
+ const typingDelay=Math.max(0,.48*letters-1.2);
+ return Math.min(9.8,base+typingDelay+random()*.7)
+}
+let wins=[0,0],roundNo=1,breakUntil=0;
+function showScore(){
+ $('round-score').textContent=matchGoal===1?'단판제':'R'+roundNo+'　'+wins.join(' : ');
+}
+function roundText(win){
+ return win<0?'무승부 · 라운드 재경기':win+1+'P 라운드 승리'
+}
+function aiRoundEnd(){
+ const win=hp[0]===hp[1]?-1:Number(hp[1]>hp[0]);
+ if(win>=0)wins[win]++;
+ showScore();
+ if(wins.includes(matchGoal))return finish();
+ state='intermission';breakUntil=t+2.5;
+ entry.value='';$('answer').inert=true;
+ $('seconds').textContent='';$('timebar').style.width='0%';
+ say(roundText(win));hint(win<0?'같은 라운드를 다시 시작합니다.':'다음 라운드 준비 중')
+}
 let aiLevel=1,aiOpener=-1;
 function preparePractice(){
-  deck=[];n=0;next();state='ready';
+  wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
   $('seconds').textContent=quizSeconds[aiLevel].toFixed(1)+'초';
   $('timebar').style.width='100%';
-  document.querySelector('footer small').textContent='연습 대전　 ·　 '+quizPools[aiLevel].length+'개국　 |　 ESC 일시정지';
+  document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+['쉬움','보통','어려움'][aiLevel];
 }
 let state = "ready",
   paused = false,
@@ -52,11 +112,7 @@ function next() {
   ++n;
   map();
   round = t;
-  let l = aiLevel;
-  bot =
-    Math.random() < [0.26, 0.12, 0.04][l]
-      ? Infinity
-      : [5.5, 3.3, 1.6][l] + Math.random() * [3, 3, 2.2][l];
+  bot = aiResponseTime();
   state = "ask";
   entry.value = "";
   lock = 0;
@@ -179,11 +235,27 @@ function finish() {
   $('call').className='';
   $('answer').inert=true;
   hint('');
-  say(hp[0]===hp[1]?'무승부':(hp[0]>hp[1]?'1P':'2P')+' 승리');
+  say((wins[0]>wins[1]?'1P':'2P')+' 최종 승리');
+  if(!net.active){
+   const won=wins[0]===matchGoal;
+   nextRival=won&&opponentIndex+1<opponents.length;
+   $('banner').hidden=nextRival;
+   $('banner').textContent=won?'새 도전':'다시 도전';
+   say(won?(nextRival?'승리!':'전원 격파!'):'패배');
+   hint(nextRival?'다음 상대　'+ROSTER[opponents[opponentIndex+1]].name:won?'8명 모두 이겼습니다.':'같은 상대에게 다시 도전할 수 있습니다.')
+  }
 }
 function tick() {
+  if(!net.active&&state==='over'&&nextRival&&winAge>=2.8&&!document.hidden){
+    opponentIndex++;startRival();return
+  }
   if(net.active)return net.tick();
   if (paused || ["ready", "over"].includes(state)) return;
+  if(state==='intermission'){
+    if(t<breakUntil)return;
+    roundNo=1+wins[0]+wins[1];showScore();hp=[100,100];energy=[0,0];hud();
+    $('answer').inert=false;$('clock').textContent='60';start=t;next();return;
+  }
   const age=t-round;
   if (state === 'ask' && age >= bot) strike(1, round+bot);
   if (state === 'wind') {
@@ -223,7 +295,7 @@ function tick() {
   $("clock").textContent = Math.ceil(remain);
   if (state == "result") {
     if (t - hit > (ko ? 2.35 : heavy ? 1.65 : 1.28)) {
-      if (!remain || hp.includes(0)) finish();
+      if (!remain || hp.includes(0)) aiRoundEnd();
       else next();
     }
     return;
@@ -233,7 +305,7 @@ function tick() {
     return;
   }
   if (state == "ask" && !remain) {
-    finish();
+    aiRoundEnd();
     return;
   }
   if (lock && t >= lock) {
@@ -247,7 +319,7 @@ function tick() {
 }
 function submit() {
   if(net.active)return net.answer();
-  if (paused || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
+  if (paused || state==="intermission" || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
   advance(performance.now());
   let v = entry.value.replace(/\s/g, "").toUpperCase();
   if (state == "ready") begin();

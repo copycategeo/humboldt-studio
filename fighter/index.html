@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V090 · TEST</title>
+    <title>GEO FIGHTER · V096 · TEST</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/study.css">
@@ -83,7 +83,7 @@
               <div class="hp"><div id="h0"></div></div>
               <div class="power"><div id="e0"></div></div>
             </div>
-            <div id="clock">60</div>
+            <div class="score-wrap"><div id="clock">60</div><div id="round-score">R1　0 : 0</div></div>
             <div class="r">
               <div class="name"><span id="fighter-name1">투안</span> <i>2P</i></div>
               <div class="hp"><div id="h1"></div></div>
@@ -91,14 +91,14 @@
             </div>
           </div>
           <div id="call"></div>
-          <button id="banner" type="button"><b>ENTER</b>　대전 시작</button>
+          <button id="banner" type="button" hidden>재대결</button>
           <button id="vs-return" hidden>대기실</button>
           <div id="vs-cue" hidden></div>
           <div id="location">⚑　서울 · 경복궁</div>
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V090 · TEST
+        HUMBOLDT SQUID STUDIO　 /　 V096 · TEST
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -123,9 +123,11 @@
         </div>
         <div id="ai-choice" class="title-menu" role="group" aria-labelledby="ai-heading" hidden>
           <strong id="ai-heading">AI 난이도 선택</strong>
-          <button class="menu-choice" data-ai="0">쉬움<small>30개국 · 12초</small></button>
+          <button class="menu-choice" data-ai="0">쉬움<small>30개국 · 10초</small></button>
           <button class="menu-choice" data-ai="1">보통<small>60개국 · 10초</small></button>
-          <button class="menu-choice" data-ai="2">어려움<small>100개국 · 7초</small></button>
+          <button class="menu-choice" data-ai="2">어려움<small>100개국 · 10초</small></button>
+          <button class="menu-choice" data-goal="1" hidden>단판제<small>1승</small></button>
+          <button class="menu-choice" data-goal="2" hidden>3판 2선승제<small>2승</small></button>
           <button class="menu-choice" id="ai-back">돌아가기</button>
         </div>
         <div id="remote" hidden>
@@ -151,13 +153,20 @@
            <div id="class-forms">
             <label for="class-code">교실 입장</label>
             <div><input id="class-code" inputmode="numeric" maxlength="6" placeholder="교실 코드 6자리" autocomplete="off"><button id="join-class">입장</button></div>
+            <div id="class-settings">
+              <label>교실 전체 정원<input type="number" min="2" max="100" value="30" id="capacity">명</label>
+              <label>토너먼트 참가 인원<input type="number" min="2" max="64" value="10" id="cup-size">명</label>
+              <label>교실 1대1<select id="duel-goal"><option value="1">단판제</option><option value="2">3판 2선승제</option></select></label>
+              <label>토너먼트<select id="cup-goal"><option value="0">준결승부터 3판 2선승제</option><option value="1">전체 단판제</option><option value="2">전체 3판 2선승제</option></select></label>
+            </div>
+            <small>관전 학생도 교실 정원에 포함돼요. 개설자는 선수로 참가할 때만 한 자리를 사용해요.</small>
             <button id="create-class">새 교실 만들기</button>
             <small>10분 안에 아무도 입장하지 않으면 교실이 닫혀요. 입장 후에는 개설 시점부터 최대 2시간 동안 이용할 수 있어요.</small>
            </div>
            <div id="class-share" hidden>
-            <div id="share-code"></div><div id="class-qr"></div>
-            <p>코드를 입력하거나 QR을 스캔하세요. <span id="class-expiry"></span></p>
-            <p>참여할 사람에게만 공유하세요. 이 탭에서 교실을 종료할 수 있어요.</p>
+            <div id="share-code"></div>
+            <p>교실 코드 6자리로 입장하세요. <span id="class-expiry"></span></p>
+            <p id="attendance"></p><button id="refresh-count">입장 인원 확인</button><p>참여할 사람에게만 공유하세요. 이 탭에서 교실을 종료할 수 있어요.</p>
             <button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
            </div>
            <div id="class-note" role="status"></div><button id="class-back">돌아가기</button>
@@ -188,15 +197,15 @@
             <h2>교실 대전</h2>
             <div class="remote-options">
               <div><button id="duel-mode">1대1 대전</button><p>50개 방 중 한 곳을 선택하세요. 두 명이 난이도를 맞추고 준비를 누르면 시작합니다.</p></div>
-              <div><button id="cup-mode">10인 토너먼트</button><p>10명이 모이면 자동으로 추첨해요. 4명은 예선을 치르고 6명은 바로 8강에 진출합니다.</p></div>
+              <div><button id="cup-mode">토너먼트</button><p id="cup-guide"></p></div>
             </div>
             <div id="lan-guide"></div>
             <button id="lan-back">돌아가기</button>
           </div>
         </div>
         <div id="cup-board" hidden>
-          <div class="cup-head"><h2>10인 토너먼트</h2><button id="cup-exit">나가기</button></div>
-          <div id="cup-status" role="status"></div>
+          <div class="cup-head"><h2>토너먼트</h2><button id="cup-exit">나가기</button></div>
+          <div id="cup-status" role="status"></div><div id="cup-pages" hidden><button id="cup-prev">◀ 이전</button><span></span><button id="cup-next">다음 ▶</button></div>
           <div id="cup-grid"></div>
           <div id="cup-note"></div>
         </div>
@@ -210,7 +219,7 @@
             <div id="hero-line"><button id="net-hero" type="button">캐릭터 선택</button></div>
             <div id="room-tools" class="duel-only">
               <button id="make-room">방 만들기</button><button id="fast-room">바로 입장</button>
-              <span></span><button id="all-rooms">모든 방</button><button id="open-rooms">대기 중</button>
+              <span></span><button id="all-rooms">모든 방</button><button id="open-rooms">대기 중</button><button id="live-rooms">관전 가능</button>
             </div>
             <div id="rooms" hidden></div>
             <div id="room-pages" class="duel-only"><button aria-label="이전 페이지">◀</button><b></b><button aria-label="다음 페이지">▶</button></div>
@@ -231,7 +240,7 @@
         </div>
         <div id="title-help" class="title-help" hidden>
           <h2>게임 방법</h2>
-          <p>지도에서 붉게 표시된 나라의 이름을 입력하세요.</p>
+          <p>붉은 나라의 이름을 입력하세요. 라운드당 60초, 단판은 1승, 3판 2선승제는 2승을 거두면 승리합니다.</p>
           <p>먼저 맞히면 공격하고 상대의 공격이 닿기 전에 맞히면 방어합니다.</p>
           <button id="menu-back" class="menu-choice primary" type="button">돌아가기</button>
         </div>
@@ -245,30 +254,34 @@
             </div>
             <div class="geographer" aria-live="polite" aria-atomic="true">
               <div class="bio-line"><span id="bio-field"></span><span id="bio-name"></span></div>
+              <div class="bio-meta"><span id="bio-origin"></span><span id="bio-years"></span></div>
               <h3 id="bio-heading"></h3>
               <p id="bio-text"></p>
+              <div id="bio-concept"></div>
             </div>
           </div>
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V090 · TEST</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V096 · TEST</span></div>
       </div>
       <div id="vs-room" hidden>
         <canvas id="vs-screen" width="1600" height="900"></canvas>
         <div id="vs-actions">
           <button id="vs-leave">대기실</button><button id="vs-pick">캐릭터 변경</button><select id="vs-level" aria-label="대전 난이도">
-           <option value="0">쉬움 · 30개국 · 12초</option>
+           <option value="0">쉬움 · 30개국 · 10초</option>
            <option value="1" selected>보통 · 60개국 · 10초</option>
-           <option value="2">어려움 · 100개국 · 7초</option>
-          </select><button id="vs-ready">준비 완료</button>
+           <option value="2">어려움 · 100개국 · 10초</option>
+          </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-ready">준비 완료</button>
         </div>
       </div>
     </main>
+    <button type="button" id="menu-full">전체화면</button><span id="fs-note" hidden>브라우저 전체화면 기능을 이용해 주세요.</span>
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/map-geometry.js"></script>
     <script src="data/countries.js"></script>
+    <script src="data/arenas.js"></script>
     <script src="js/quiz-map.js"></script>
     <script src="js/characters/index.js"></script>
     <script src="js/characters/humboldt.js"></script>
@@ -296,7 +309,7 @@
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
     <script src="js/versus.js"></script>
-    <script src="js/qrcode.js"></script><script src="js/classroom.js"></script><script src="js/online.js"></script>
+    <script src="js/classroom.js"></script><script src="js/online.js"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
     <script src="js/roster-menu.js"></script>

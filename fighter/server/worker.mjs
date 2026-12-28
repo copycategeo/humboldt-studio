@@ -38,40 +38,47 @@ export default {
    return env.PUBLIC_PLAY.get(env.PUBLIC_PLAY.idFromName('public-1')).fetch(req)
   }
   const get=code=>env.CHANNEL.get(env.CHANNEL.idFromName('class-'+code));
-  if(path==='/duel/create'||path==='/duel/join'){
+  if(path==='/duel/create'){
    if(req.method!=='POST'||Number(req.headers.get('content-length')||9999)>512)return fail(400);
    if(!(await env.GATE.limit({key:path+':'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
    const data=await req.json().catch(()=>null);
-   if(path==='/duel/create'){
+   {
     if(!data||typeof data!=='object'||Array.isArray(data))return fail(400);
+    const {limit=30,size=10,goal=1,format=0}=data;
+    if(![1,2].includes(goal)||![0,1,2].includes(format))return fail(400);
+    if(!Number.isInteger(limit)||limit<2||limit>100||!Number.isInteger(size)||size<2||size>Math.min(limit,64))return fail(400);
     const ip=req.headers.get('CF-Connecting-IP')||'local';
     const guard=env.CREATION_LIMIT;
     const allowed=await guard.get(guard.idFromName(ip)).fetch('https://limit/create');
     if(!allowed.ok)return allowed;
     for(let i=0;i<8;i++){
      const code=String(randomInt(100000,1000000));
-     const r=await get(code).fetch('https://class/allocate?code='+code);
+     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format);
      if(r.status!==409)return r
     }
     return fail(503)
    }
-   if(!/^\d{6}$/.test(data?.code))return fail(400);
-   return get(data.code).fetch('https://class/redeem')
+
   }
   const code=url.searchParams.get('class');
   if(!/^\d{6}$/.test(code))return fail(400);
+  if(path==='/duel/presence'&&!(await env.GATE.limit({key:'entry:'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
   return get(code).fetch(req)
  }
 };
 export class Channel{
  constructor(ctx){
   this.db=ctx.storage;this.connections=new Set();this.rooms=new Map();this.cup=new Cup();
-  ctx.blockConcurrencyWhile(async()=>{this.session=await this.db.get('class')})
+  this.seats=new Map();
+  ctx.blockConcurrencyWhile(async()=>{
+   this.session=await this.db.get('class');
+   if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format)}
+  })
  }
  async end(){
   this.session=null;
   for(const c of this.connections)try{c.close(4010,'ended')}catch{}
-  this.connections.clear();this.rooms.clear();this.cup=new Cup();
+  this.seats.clear();this.connections.clear();this.rooms.clear();this.cup=new Cup();
   await Promise.all([this.db.deleteAlarm(),this.db.deleteAll()])
  }
  deadline(){return this.session?.unusedUntil??this.session?.expires}
@@ -84,29 +91,48 @@ export class Channel{
   if(this.session&&Date.now()>=this.deadline())await this.end();
   if(path==='/allocate'){
    if(this.session)return fail(409);
-   const session=this.session={code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
+   const size=Number(url.searchParams.get('size')),limit=Number(url.searchParams.get('limit'));
+   const goal=Number(url.searchParams.get('goal')),format=Number(url.searchParams.get('format'));
+   this.cup=new Cup(size,format);
+   const session=this.session={goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
    await Promise.all([this.db.put('class',session),this.db.setAlarm(session.unusedUntil)]);
    return reply(session)
   }
   const s=this.session;
   if(!s)return fail(404);
-  if(path==='/redeem'){
-   if(s.unusedUntil){
-    delete s.unusedUntil;
-    await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
-   }
-   return reply({code:s.code,ticket:s.ticket,expires:s.expires})
+  if(path==='/duel/presence'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
+   const [client,c]=Object.values(new WebSocketPair());c.accept();this.connections.add(c);
+   const token=crypto.randomUUID();
+   const timer=setTimeout(()=>c.close(4003,'timeout'),8000);
+   const leave=()=>{
+    clearTimeout(timer);this.connections.delete(c);
+    const seat=this.seats.get(token);this.seats.delete(token);
+    if(seat?.game?.readyState===1)seat.game.close(4010,'left')
+   };
+   c.addEventListener('close',leave);c.addEventListener('error',leave);
+   c.addEventListener('message',async e=>{
+    if(e.data!=='enter'||s!==this.session||Date.now()>=this.deadline())return c.close(4010,'expired');
+    clearTimeout(timer);
+    if(this.seats.size>=s.limit)return c.close(4020,'full');
+    this.seats.set(token,{c,game:null});
+    if(s.unusedUntil){
+     delete s.unusedUntil;
+     await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
+    }
+    if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,expires:s.expires,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
+   },{once:true});
+   return new Response(null,{status:101,webSocket:client})
   }
   if(path==='/duel/status'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
-   return reply({expires:s.expires,unusedUntil:s.unusedUntil})
+   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
   }
   if(path==='/duel/end'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
    await this.end();return reply({ok:true})
   }
   if(path==='/duel/rooms'&&req.method==='POST'){
-   if(req.headers.get('X-Class')!==s.ticket)return fail(403);
+   const token=req.headers.get('X-Class');if(token!==s.ticket&&!this.seats.has(token))return fail(403);
    return reply(Array.from({length:50},(_,i)=>this.rooms.get('LAN'+String(i+1).padStart(3,'0'))?.players.map(p=>p.hero)||[]))
   }
   const a=params(req.url);
@@ -121,7 +147,13 @@ export class Channel{
    if(joined)return;
    clearTimeout(timer);
    let d;try{d=JSON.parse(e.data)}catch{}
-   if(d?.ticket!==s.ticket)return c.close(4001,'invalid');
+   const seat=this.seats.get(d?.ticket);
+   if(!seat&&!(d?.ticket===s.ticket&&a.role==='watch'))return c.close(4001,'invalid');
+   if(seat){
+    if(seat.game?.readyState===1)return c.close(4001,'busy');
+    seat.game=c;
+    c.addEventListener('close',()=>{if(seat.game===c)seat.game=null})
+   }
    const {role,code,hero}=a;
    let label='관전자';
    if(role!=='watch'){
@@ -133,7 +165,7 @@ export class Channel{
    if(code==='TOUR00')return this.cup.join(c,role,hero,label);
    if(!this.rooms.has(code)&&role==='host'){
     const r=new Room(()=>{if(this.rooms.get(code)===r)this.rooms.delete(code)});
-    this.rooms.set(code,r)
+    r.goal=s.goal||1;r.fixed=true;r.maxClients=s.limit+1;this.rooms.set(code,r)
    }
    const room=this.rooms.get(code);
    if(!room)return c.close(4001,'missing');

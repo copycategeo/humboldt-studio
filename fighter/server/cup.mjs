@@ -2,7 +2,7 @@ import {Room} from './room.mjs';
 import {randomInt} from 'node:crypto';
 const send=(p,m)=>{if(p.c.readyState===1)p.c.send(JSON.stringify(m))};
 export class Cup{
- constructor(){this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
+ constructor(size=10,format=0){this.format=format;this.size=size;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
  join(c,role,hero,label){
   const watch=role==='watch';
   if(!watch&&(this.rounds.length||this.entrants.some(p=>p.label===label)))return c.close(4005);
@@ -23,15 +23,23 @@ export class Cup{
     if(g){this.detach(p);p.view=g;g.room.clients.add(c);send(p,{seat:-1,label:'관전',game:g.id});g.room.sync(c)}
    }
   });
-  if(!watch&&this.entrants.length===10){
-   const a=this.entrants.slice();for(let i=9;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}
-   this.stage([[a[0],a[1]],[a[2]],[a[3]],[a[4]],[a[5],a[6]],[a[7]],[a[8]],[a[9]]])
+  if(!watch&&this.entrants.length===this.size){
+   const a=this.entrants.slice();
+   for(let i=a.length-1;i>0;i--){
+    const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]
+   }
+   // Spread the first-round games across the bracket. All remaining slots get one bye.
+   const slots=2**(Math.ceil(Math.log2(a.length))-1),games=a.length-slots;
+   const pairs=Array.from({length:slots},(_,i)=>
+    a.splice(0,1+Math.ceil((i+1)*games/slots)-Math.ceil(i*games/slots))
+   );
+   this.stage(pairs)
   }else this.board()
  }
  detach(p){if(p.view){p.view.room.clients.delete(p.c);p.view=null;send(p,{returnBoard:true})}}
  board(){
   const rounds=this.rounds.map(games=>games.map(g=>({id:g.id,names:g.pair.map(p=>p?.label||'기권'),winner:g.winner?.label||'',status:g.status})));
-  const data={bracket:true,lineup:this.entrants.map(p=>p.hero),players:this.entrants.map(p=>p.label),rounds,done:this.done};
+  const data={bracket:true,size:this.size,lineup:this.entrants.map(p=>p.hero),players:this.entrants.map(p=>p.label),rounds,done:this.done};
   for(const p of this.members)send(p,{...data,me:p.watch?'':p.label,playing:!!p.game})
  }
  stage(pairs){
@@ -41,7 +49,7 @@ export class Cup{
   for(const g of this.current){
    const live=g.pair.filter(p=>this.members.has(p));
    if(live.length<2){g.settled=true;g.winner=live[0];g.status=g.pair.length===1&&live.length?'부전승':'기권';continue}
-   const r=g.room=new Room();r.players=g.pair;
+   const r=g.room=new Room();r.players=g.pair;r.goal=this.format||(pairs.length<=2?2:1);r.fixed=true;
    g.pair.forEach((p,i)=>{
     this.detach(p);p.game=g;r.clients.add(p.c);send(p,{seat:i,label:p.label,game:g.id})
    });
