@@ -14,7 +14,7 @@
  let area=-1,part=-1,level=0,chosen=null,targets=[],detailMap=null;
  const trail=[];
  let branch=null,groups=[],keyIndex=-1;
- const groupColors=['#68c7ce','#f3b36c','#b49be9','#89d295'];
+ const groupColors=['#68c7ce','#f3b36c','#b49be9','#89d295','#ed91ac'];
  const groupOf=id=>groups.findIndex(([,ids])=>ids.includes(id));
  // Reproject the original anchors and outlines together, without resampling a bitmap.
  function detailOf(index){
@@ -108,7 +108,7 @@
    const x=members.reduce((a,t)=>a+t[2],0)/members.length;
    const y=members.reduce((a,t)=>a+t[3],0)/members.length;
    const dist=t=>Math.hypot(t[2]-x,t[3]-y);
-   const anchor=members.sort((a,b)=>dist(a)-dist(b))[0];
+   const anchor=(name==="남유럽"&&members.find(t=>t[0]===380))||members.sort((a,b)=>dist(a)-dist(b))[0];
    return [index,name,anchor[2],anchor[3]]
   }):rows;
   targets=labels.map(([id,name,u,v,x,y])=>({id,name,u,v,x,y,w:g.measureText(name).width+(world||groups.length?38:14),h:fs+(world||groups.length?22:10)}));
