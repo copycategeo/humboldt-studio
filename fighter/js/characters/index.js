@@ -1,0 +1,1 @@
+const GEOGRAPHER_ART = [];

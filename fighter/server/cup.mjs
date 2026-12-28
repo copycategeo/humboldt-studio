@@ -1,0 +1,94 @@
+import {Room} from './room.mjs';
+import {randomInt} from 'node:crypto';
+const send=(p,m)=>{if(p.c.readyState===1)p.c.send(JSON.stringify(m))};
+export class Cup{
+ constructor(){this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
+ join(c,role,hero,label){
+  const watch=role==='watch';
+  if(!watch&&(this.rounds.length||this.entrants.some(p=>p.label===label)))return c.close(4005);
+  const p={c,label,hero,watch};this.members.add(p);
+  if(!watch)this.entrants.push(p);
+  c.addEventListener('close',()=>this.leave(p));
+  c.addEventListener('message',({data:raw})=>{
+   const text=raw.toString();if(text==='ping')return send(p,{pong:1});
+   let m;try{m=JSON.parse(text)}catch{return}
+   if(!m||typeof m!=='object')return;
+   if(p.game){
+    if(typeof m.answer==='string'&&m.game===p.game.id&&!p.game.settled)p.game.room.answer(p.game.pair.indexOf(p),m);
+    return
+   }
+   if(m.view===-1)return this.detach(p);
+   if(Number.isInteger(m.view)){
+    const g=this.current.find(g=>g.id===m.view&&!g.settled);
+    if(g){this.detach(p);p.view=g;g.room.clients.add(c);send(p,{seat:-1,label:'관전',game:g.id});g.room.sync(c)}
+   }
+  });
+  if(!watch&&this.entrants.length===10){
+   const a=this.entrants.slice();for(let i=9;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}
+   this.stage([[a[0],a[1]],[a[2]],[a[3]],[a[4]],[a[5],a[6]],[a[7]],[a[8]],[a[9]]])
+  }else this.board()
+ }
+ detach(p){if(p.view){p.view.room.clients.delete(p.c);p.view=null;send(p,{returnBoard:true})}}
+ board(){
+  const rounds=this.rounds.map(games=>games.map(g=>({id:g.id,names:g.pair.map(p=>p?.label||'기권'),winner:g.winner?.label||'',status:g.status})));
+  const data={bracket:true,lineup:this.entrants.map(p=>p.hero),players:this.entrants.map(p=>p.label),rounds,done:this.done};
+  for(const p of this.members)send(p,{...data,me:p.watch?'':p.label,playing:!!p.game})
+ }
+ stage(pairs){
+  const prior=this.rounds.length;
+  this.current=pairs.map((pair,index)=>({pair,id:100*prior+index,status:'진행 중'}));
+  this.rounds.push(this.current);
+  for(const g of this.current){
+   const live=g.pair.filter(p=>this.members.has(p));
+   if(live.length<2){g.settled=true;g.winner=live[0];g.status=g.pair.length===1&&live.length?'부전승':'기권';continue}
+   const r=g.room=new Room();r.players=g.pair;
+   g.pair.forEach((p,i)=>{
+    this.detach(p);p.game=g;r.clients.add(p.c);send(p,{seat:i,label:p.label,game:g.id})
+   });
+   const update=r.update.bind(r);
+   r.update=(phase,until)=>{
+    update(phase,until);
+    if(phase!=='over'||g.settled)return;
+    const [a,b]=r.s.hp;
+    if(a===b){g.status='무승부 · 재경기';this.board();g.timer=setTimeout(()=>{g.status='진행 중';r.begin();this.board()},3000)}
+    else this.settle(g,g.pair[a>b?0:1],'승리')
+   };
+   r.begin()
+  }
+  this.board();this.progress()
+ }
+ settle(g,winner,status){
+  if(g.settled)return;
+  g.settled=true;g.winner=winner;g.status=status;
+  clearTimeout(g.timer);clearTimeout(g.room.timer);
+  const release=()=>{
+   for(const p of this.members){
+    if(p.game===g){p.game=null;send(p,{returnBoard:true})}
+    if(p.view===g)this.detach(p)
+   }
+   g.room.clients.clear();this.board();this.progress()
+  };
+  g.timer=setTimeout(release,status==='승리'?2500:100)
+ }
+ progress(){
+  if(this.done||this.pending||!this.current.length||this.current.some(g=>!g.settled||g.room?.clients.size))return;
+  if(this.current.length===1){this.done=true;this.board();return}
+  this.pending=setTimeout(()=>{
+   this.pending=null;
+   const pairs=[];for(let i=0;i<this.current.length;i+=2)pairs.push([this.current[i].winner,this.current[i+1].winner]);
+   this.stage(pairs)
+  },3500)
+ }
+ leave(p){
+  this.members.delete(p);this.detach(p);
+  if(!this.rounds.length)this.entrants=this.entrants.filter(q=>q!==p);
+  if(p.game&&!p.game.settled)this.settle(p.game,p.game.pair.find(q=>q!==p),'기권승');
+  if(!this.entrants.some(q=>this.members.has(q))){
+   clearTimeout(this.pending);this.pending=null;
+   for(const g of this.current){clearTimeout(g.timer);if(g.room)clearTimeout(g.room.timer)}
+   this.entrants=[];this.current=[];this.rounds=[];this.done=false;
+   for(const q of this.members)this.detach(q)
+  }
+  this.board()
+ }
+}
