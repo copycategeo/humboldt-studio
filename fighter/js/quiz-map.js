@@ -14,7 +14,7 @@ function map() {
   c.setTransform(bw/W,0,0,bh/H,0,0);
   function panel(left, top, pw, h, cx, cy, k, label, overview) {
     // Give small countries extra context. Preserve the overview and its locator ring.
-    if(!overview)k/=1.12+0.24*Math.max(0,1-w/55);
+    if(!overview)k*=0.85/(1.12+0.24*Math.max(0,1-w/55));
     c.save(); c.translate(left,top);
     c.beginPath(); c.rect(0,0,pw,h); c.clip();
     c.fillStyle='#0b233c'; c.fillRect(0,0,pw,h);
