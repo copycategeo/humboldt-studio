@@ -1,22 +1,53 @@
+export {PublicPlay} from './public.mjs';
 import {Room,params} from './room.mjs';
 import {Cup} from './cup.mjs';
 import {randomInt} from 'node:crypto';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const fail=status=>reply({ok:false},status);
 const duration=7200000;
+const windowMs=600000;
+
+// One object per shared public IP. Its private state contains timestamps only.
+export class CreationLimit {
+ constructor(ctx){
+  this.db=ctx.storage;
+  ctx.blockConcurrencyWhile(async()=>{this.times=await this.db.get('times')||[]});
+ }
+ async fetch(){
+  const now=Date.now();
+  this.times=this.times.filter(t=>t+windowMs>now);
+  if(this.times.length>=5)return reply({retry:Math.ceil((this.times[0]+windowMs-now)/1000)},429);
+  this.times.push(now);
+  await Promise.all([this.db.put('times',this.times),this.db.setAlarm(now+windowMs)]);
+  return reply({ok:true})
+ }
+ async alarm(){
+  const deadline=this.times.at(-1)+windowMs;
+  if(deadline>Date.now())return this.db.setAlarm(deadline);
+  this.times=[];await this.db.deleteAll()
+ }
+}
 export default {
  async fetch(req,env){
   const url=new URL(req.url),path=url.pathname;
   if(!path.startsWith('/duel/'))return env.ASSETS.fetch(req);
   if(req.headers.get('Origin')!==url.origin)return fail(403);
+  if(path.startsWith('/duel/public/')){
+   if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
+   if(!(await env.GATE.limit({key:'public:'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
+   return env.PUBLIC_PLAY.get(env.PUBLIC_PLAY.idFromName('public-1')).fetch(req)
+  }
   const get=code=>env.CHANNEL.get(env.CHANNEL.idFromName('class-'+code));
   if(path==='/duel/create'||path==='/duel/join'){
    if(req.method!=='POST'||Number(req.headers.get('content-length')||9999)>512)return fail(400);
    if(!(await env.GATE.limit({key:path+':'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
    const data=await req.json().catch(()=>null);
    if(path==='/duel/create'){
-    if(!env.TEACHER_KEY)return fail(503);
-    if(data?.key!==env.TEACHER_KEY)return fail(403);
+    if(!data||typeof data!=='object'||Array.isArray(data))return fail(400);
+    const ip=req.headers.get('CF-Connecting-IP')||'local';
+    const guard=env.CREATION_LIMIT;
+    const allowed=await guard.get(guard.idFromName(ip)).fetch('https://limit/create');
+    if(!allowed.ok)return allowed;
     for(let i=0;i<8;i++){
      const code=String(randomInt(100000,1000000));
      const r=await get(code).fetch('https://class/allocate?code='+code);
@@ -41,21 +72,35 @@ export class Channel{
   this.session=null;
   for(const c of this.connections)try{c.close(4010,'ended')}catch{}
   this.connections.clear();this.rooms.clear();this.cup=new Cup();
-  await this.db.deleteAlarm();await this.db.deleteAll()
+  await Promise.all([this.db.deleteAlarm(),this.db.deleteAll()])
  }
- async alarm(){if(!this.session||this.session.expires<=Date.now())await this.end()}
+ deadline(){return this.session?.unusedUntil??this.session?.expires}
+ async alarm(){
+  if(!this.session||this.deadline()<=Date.now())await this.end();
+  else await this.db.setAlarm(this.deadline())
+ }
  async fetch(req){
   const url=new URL(req.url),path=url.pathname;
-  if(this.session&&Date.now()>=this.session.expires)await this.end();
+  if(this.session&&Date.now()>=this.deadline())await this.end();
   if(path==='/allocate'){
    if(this.session)return fail(409);
-   const session=this.session={code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),expires:Date.now()+duration};
-   await this.db.put('class',session);await this.db.setAlarm(session.expires);
+   const session=this.session={code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
+   await Promise.all([this.db.put('class',session),this.db.setAlarm(session.unusedUntil)]);
    return reply(session)
   }
   const s=this.session;
   if(!s)return fail(404);
-  if(path==='/redeem')return reply({code:s.code,ticket:s.ticket,expires:s.expires});
+  if(path==='/redeem'){
+   if(s.unusedUntil){
+    delete s.unusedUntil;
+    await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
+   }
+   return reply({code:s.code,ticket:s.ticket,expires:s.expires})
+  }
+  if(path==='/duel/status'&&req.method==='POST'){
+   if(req.headers.get('X-Owner')!==s.owner)return fail(403);
+   return reply({expires:s.expires,unusedUntil:s.unusedUntil})
+  }
   if(path==='/duel/end'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
    await this.end();return reply({ok:true})

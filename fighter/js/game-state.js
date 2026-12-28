@@ -1,3 +1,4 @@
+let aiLevel = 1;
 let state = "ready",
   paused = false,
   t = 0,
@@ -50,10 +51,10 @@ function next() {
   }
   $("timebar").style.background = "";
   cur = deck.pop();
-  $("q").textContent = "Q. " + String(++n).padStart(2, "0");
+  ++n;
   map();
   round = t;
-  let l = $("level").selectedIndex;
+  let l = aiLevel;
   bot =
     Math.random() < [0.26, 0.12, 0.04][l]
       ? Infinity

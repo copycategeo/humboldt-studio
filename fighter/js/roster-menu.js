@@ -46,7 +46,10 @@ function refreshRoster(){
 }
 let rosterReturn=null;
 function openRoster(forMatch,back=null,initial=fighterIDs[0]){
- rosterReturn=back;rosterForMatch=forMatch;rosterDraft=initial;$('title-screen').classList.add('choosing');$('title-menu').hidden=true;$('roster-screen').hidden=false;$('roster-confirm').textContent=(forMatch||back)?'대전 준비':'선택 완료';refreshRoster();grid.children[rosterDraft].focus();}
+ rosterReturn=back;rosterForMatch=forMatch;rosterDraft=initial;$('title-screen').classList.add('choosing');$('title-menu').hidden=true;$('roster-screen').hidden=false;const title=forMatch||back?'캐릭터 선택':'캐릭터 살펴보기';
+ $('roster-screen').querySelector('h2').textContent=title;
+ $('roster-screen').setAttribute('aria-label',title);
+ $('roster-confirm').textContent=forMatch?'난이도 선택하기':back?'대전 준비':'선택 완료';refreshRoster();grid.children[rosterDraft].focus();}
 function closeRoster(apply){
  $('roster-screen').hidden=true;$('title-screen').classList.remove('choosing');
  if(rosterReturn){
@@ -54,6 +57,24 @@ function closeRoster(apply){
   back(apply?rosterDraft:null);return;
  }
  if(apply)fighterIDs[0]=rosterDraft;
- $('title-menu').hidden=false;if(apply&&rosterForMatch){const others=ROSTER.map((_,i)=>i).filter(i=>i!==fighterIDs[0]);fighterIDs[1]=others[Math.floor(Math.random()*others.length)];for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;$('title-screen').hidden=true;for(const el of document.querySelectorAll('main > header, main > section, main > footer, #shade, #answer'))el.inert=false;scheduleResize();focusInput();}else $('menu-custom').focus();}
+ if(apply&&rosterForMatch){
+  $('ai-choice').hidden=false;
+  $('ai-choice').querySelectorAll('[data-ai]')[aiLevel].focus();return
+ }
+ $('title-menu').hidden=false;$(rosterForMatch?'menu-ai':'menu-custom').focus()
+}
+$('ai-back').onclick=()=>{$('ai-choice').hidden=true;openRoster(true)};
+$('ai-choice').onkeydown=e=>{
+ if(e.key==='Escape'){e.stopPropagation();$('ai-back').click();return}
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();e.stopPropagation();
+ const buttons=[...$('ai-choice').querySelectorAll('button')];
+ buttons[(buttons.indexOf(e.target)+(['ArrowUp','ArrowLeft'].includes(e.key)?3:1))%4].focus()
+};
+for(const button of $('ai-choice').querySelectorAll('[data-ai]'))button.onclick=()=>{
+ aiLevel=Number(button.dataset.ai);
+ bot=[6.5,4.5,2.5][aiLevel];
+ $('ai-choice').hidden=true;
+ const others=ROSTER.map((_,i)=>i).filter(i=>i!==fighterIDs[0]);fighterIDs[1]=others[Math.floor(Math.random()*others.length)];for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;$('title-screen').hidden=true;for(const el of document.querySelectorAll('main > header, main > section, main > footer, #shade, #answer'))el.inert=false;scheduleResize();focusInput();};
 $('roster-back').addEventListener('click',()=>closeRoster(false));$('roster-confirm').addEventListener('click',()=>closeRoster(true));
 grid.addEventListener('keydown',e=>{const i=Number(document.activeElement?.dataset.hero);if(!Number.isInteger(i))return;const cols=getComputedStyle(grid).gridTemplateColumns.split(" ").length;const step=cols>=ROSTER.length?1:cols;const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-step,ArrowDown:step}[e.key];if(d!==undefined){e.preventDefault();const j=(i+d+ROSTER.length)%ROSTER.length;rosterDraft=j;refreshRoster();grid.children[j].focus();}});

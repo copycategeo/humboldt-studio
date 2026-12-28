@@ -43,7 +43,7 @@ export class Room {
       this.levels[seat]=m.level;this.ready.clear();this.staging()
      }
     }else if(Number.isInteger(m?.hero)&&m.hero>=0&&m.hero<9&&!this.ready.has(seat)){
-     this.players[seat].hero=m.hero;this.staging()
+     this.players[seat].hero=m.hero;this.onRoster?.();this.staging()
     }else if(typeof m?.ready==='boolean'&&this.players.length===2&&this.levels[0]===this.levels[1]){
      if(m.ready)this.ready.add(seat);else this.ready.delete(seat);
      if(this.ready.size===2)this.begin();else this.staging()

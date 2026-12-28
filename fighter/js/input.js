@@ -63,13 +63,6 @@ $("go").onclick = () => {
     focusInput(true);
   } else toggle();
 };
-$("level").onchange = () => {
-  if (state == "ready") {
-    let l = $("level").selectedIndex;
-    bot = [6.5, 4.5, 2.5][l];
-  }
-  focusInput();
-};
 $("full").onclick = async () => {
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement) {

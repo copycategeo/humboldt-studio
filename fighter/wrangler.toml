@@ -25,3 +25,19 @@ simple = { limit = 90, period = 60 }
 [build]
 command = "npm run build"
 watch_dir = ["js", "css", "data", "art", "index.html"]
+
+[[durable_objects.bindings]]
+name = "CREATION_LIMIT"
+class_name = "CreationLimit"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["CreationLimit"]
+
+[[durable_objects.bindings]]
+name = "PUBLIC_PLAY"
+class_name = "PublicPlay"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["PublicPlay"]

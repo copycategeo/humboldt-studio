@@ -111,3 +111,8 @@
 .mobile-layout #class-qr{width:min(180px,40%)}
 .mobile-layout #share-code{font-size:36px}
 .mobile-layout #class-forms{gap:6px}
+#class-forms small{font:500 clamp(14px,1.1em,20px)/1.55 "Malgun Gothic",sans-serif;word-break:keep-all;color:#c3d4ed}
+#class-forms #create-class{width:100%;margin-top:8px;border-color:#ffd070;color:#ffdc83}
+#class-forms #create-class:hover,#class-panel #play-class{background:#ffcf59;color:#142442}
+#class-share button{margin:3px 0}
+.mobile-layout #class-forms small{font-size:13px}
