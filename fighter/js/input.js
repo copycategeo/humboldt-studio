@@ -2,6 +2,21 @@ let composingAnswer = false;
 entry.addEventListener('compositionstart', () => { composingAnswer = true; });
 entry.addEventListener('compositionend', () => { composingAnswer = false; });
 entry.addEventListener('blur', () => { composingAnswer = false; });
+// End the IME session before clearing so a pending syllable cannot reappear.
+function clearQuestionInput(){
+ const refocus=composingAnswer && document.activeElement===entry;
+ if(refocus)entry.blur();
+ composingAnswer=false;
+ entry.value='';
+ if(refocus && !$('answer').inert)focusInput(true);
+}
+const retryText='오답! 다시 입력하세요.';
+function wrongAnswerHint(){
+ if(!entry.value && (state==='ask'||state==='wind'))hint(retryText)
+}
+entry.addEventListener('input',()=>{
+ if($('hint').textContent===retryText)hint(state==='wind'?'지금 맞히면 방어!':normal)
+});
 // A tap on the submit button should not dismiss a currently visible keyboard.
 $('submit-answer').addEventListener('pointerdown', e => {
   if (document.activeElement === entry) e.preventDefault();

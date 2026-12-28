@@ -76,7 +76,7 @@ async function startRival(){
  }
 }
 const levelNames=['쉬움','보통','어려움','아주 어려움'];
-function aiBaseSeconds(level,index){return [10,8,7,6][level]-2*index/7}
+function aiBaseSeconds(level,index){return [10,8,6,4][level]-2*index/7}
 function aiResponseTime(random=Math.random){
  if(random()>=.95)return Infinity;
  const letters=Math.min(...cur[1].split('/').map(v=>v.length));
@@ -117,7 +117,7 @@ function aiRoundEnd(){
  showScore();
  if(!expired&&wins.includes(matchGoal))return finish();
  state='intermission';breakUntil=t+(expired?2.85:1.65);
- entry.value='';$('answer').inert=true;
+ clearQuestionInput();$('answer').inert=true;
  $('seconds').textContent='';timeRatio(0);
  say('');hint('');verdictCue(win,expired,breakUntil-t)
 }
@@ -138,7 +138,6 @@ let state = "ready",
   first,
   who,
   blocked,
-  lock = 0,
   hp = [100, 100],
   energy = [0, 0],
   hit,
@@ -184,8 +183,7 @@ function next() {
   round = t;
   bot = aiResponseTime();
   state = "ask";
-  entry.value = "";
-  lock = 0;
+  clearQuestionInput();
   who = -1;
   blocked = false;
   special = false;
@@ -251,7 +249,7 @@ function startSpecial(){
  state='cinema';
  timeRatio(0);
  $('seconds').textContent='';
- entry.value='';
+ clearQuestionInput();
  hint(blocked?(who?'방어 성공':'상대 방어'):'');
 }
 function revealAnswer(name,defense=''){
@@ -266,7 +264,7 @@ function resolve() {
   $("seconds").textContent = "";
   let name = cur[1].split("/")[0];
   revealAnswer(name,blocked?(who?"방어 성공":"상대 방어"):"");
-  entry.value = "";
+  clearQuestionInput();
   if (who < 0 || (who == 1 && !blocked)) miss.push(name);
   if (who < 0) {
     say("시간 초과");
@@ -302,7 +300,7 @@ function finish() {
   roundCue();
   state='over';
   winAge=0;
-  entry.blur();entry.value='';
+  entry.blur();clearQuestionInput();
   $('shade').hidden=true;
   $('summary').textContent='';
   $('stage').classList.add('finished');
@@ -353,7 +351,7 @@ function tick() {
       else if(decisive){
         state='closing';
         $('seconds').textContent='';timeRatio(0);
-        entry.value='';hint('');
+        clearQuestionInput();hint('');
       }
       else {resolve();return;}
     }
@@ -393,10 +391,6 @@ function tick() {
     aiRoundEnd();
     return;
   }
-  if (lock && t >= lock) {
-    lock = 0;
-    hint(normal);
-  }
   let left = Math.max(0, state == "wind" ? move.time - (t - first) : quizSeconds[aiLevel] - age);
   setNumericText('seconds',left.toFixed(1)+'초');
   timeRatio(left/(state==="wind"?move.time:quizSeconds[aiLevel]));
@@ -411,14 +405,12 @@ function submit() {
   tick();
   if (
     !v ||
-    t < lock ||
     !(state == "ask" || (state == "wind" && who == 1 && !blocked))
   )
     return;
-  entry.value = "";
+  clearQuestionInput();
   if (!cur[1].split("/").includes(v)) {
-    lock = t + 0.8;
-    hint("오답! 0.8초 후 다시 입력하세요.");
+    wrongAnswerHint();
     return;
   }
   if (state == "ask") strike(0, t);

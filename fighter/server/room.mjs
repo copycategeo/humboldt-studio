@@ -53,7 +53,6 @@ export class Room {
    if(seat>=0){clearTimeout(this.timer);this.timer=setTimeout(()=>this.close(4003),600000)}
    this.staging(seat<0?c:null)
   }
-  let last=0;
   c.addEventListener('message',e=>{
    if(this.closed||typeof e.data!=='string'||e.data.length>250)return;
    if(e.data==='ping'){this.send(c,{pong:1});return}
@@ -75,8 +74,6 @@ export class Room {
     }
     return
    }
-   if(Date.now()-last<50)return;
-   last=Date.now();
    if(m?.again&&this.s.phase==='over'){
     this.ready.add(seat);if(this.ready.size===2)this.begin();return
    }
@@ -107,15 +104,15 @@ export class Room {
   return this.previousCountry=this.deck.pop()
  }
  ask(){
-  const s=this.s;this.lock=[0,0];
+  const s=this.s;
   Object.assign(s,{num:s.num+1,q:this.nextQuestion(),who:-1,blocked:false,special:false,decisive:false,first:0,guardAt:0,hit:0,move:0});
   this.update('ask',Math.min(s.end,Date.now()+s.questionSeconds*1000))
  }
  answer(i,m){
   const s=this.s,now=Date.now();
-  if(m.num!==s.num||now>=s.until||now<this.lock[i]||!(s.phase==='ask'||s.phase==='wind'&&i!==s.who&&!s.blocked))return;
+  if(m.num!==s.num||now>=s.until||!(s.phase==='ask'||s.phase==='wind'&&i!==s.who&&!s.blocked))return;
   if(!answers[s.q].includes(m.answer.replace(/\s/g,'').toUpperCase())){
-   this.lock[i]=now+800;this.send(this.players[i].c,{wrong:true});return
+   this.send(this.players[i].c,{wrong:true});return
   }
   if(s.phase==='ask'){
    Object.assign(s,{who:i,special:s.energy[i]>=100,first:now,move:this.pick(this.moves,4)});
