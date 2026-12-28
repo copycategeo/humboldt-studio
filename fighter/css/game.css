@@ -629,3 +629,8 @@ html { overflow:hidden; background:#060911; }
 #ai-back{color:#bbd4ee}
 .mobile-layout #ai-heading{font-size:19px}
 #net-side[hidden]{display:none}
+
+#ai-choice [data-ai]{justify-content:space-between;padding:0 9%}
+#ai-choice [data-ai] small{font:600 .64em/1.2 "Malgun Gothic",sans-serif;letter-spacing:0}
+.mobile-layout #ai-choice [data-ai]{padding:0 5%;gap:3px}
+.mobile-layout #ai-choice [data-ai] small{font-size:11px}

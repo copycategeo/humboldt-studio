@@ -54,7 +54,7 @@ $("go").onclick = () => {
     miss = [];
     start = t;
     n = 0;
-    deck = countries.slice().sort(() => Math.random() - 0.5);
+    deck = [];
     $("shade").hidden = true;
     $("reset").hidden = false;
     $("go").textContent = "계속하기";

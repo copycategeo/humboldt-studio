@@ -73,7 +73,7 @@ $('ai-choice').onkeydown=e=>{
 };
 for(const button of $('ai-choice').querySelectorAll('[data-ai]'))button.onclick=()=>{
  aiLevel=Number(button.dataset.ai);
- bot=[6.5,4.5,2.5][aiLevel];
+ preparePractice();
  $('ai-choice').hidden=true;
  const others=ROSTER.map((_,i)=>i).filter(i=>i!==fighterIDs[0]);fighterIDs[1]=others[Math.floor(Math.random()*others.length)];for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;$('title-screen').hidden=true;for(const el of document.querySelectorAll('main > header, main > section, main > footer, #shade, #answer'))el.inert=false;scheduleResize();focusInput();};
 $('roster-back').addEventListener('click',()=>closeRoster(false));$('roster-confirm').addEventListener('click',()=>closeRoster(true));

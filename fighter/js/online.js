@@ -235,9 +235,9 @@ const net=(()=>{
   $('back').style.filter='';$('banner').hidden=false;$('banner').textContent='대전 시작';
   $('net-side').hidden=true;$('net-side').textContent='';
   $('pause').onclick=toggle;$('pause').textContent='▶';$('pause').title='대전 시작';
-  gameMain.classList.remove('net-match');document.querySelector('footer small').textContent='연습 대전　 ·　 30개국　 |　 ESC 일시정지';
+  gameMain.classList.remove('net-match');document.querySelector('footer small').textContent='연습 대전　 |　 ESC 일시정지';
   for(const el of document.querySelectorAll('main > header,main > section,main > footer,#answer'))el.inert=true;
-  next();state='ready';bot=[6.5,4.5,2.5][aiLevel];$('clock').textContent='60';
+  state='ready';$('clock').textContent='60';
   open(local).then(()=>{if(text&&!socket)msg.textContent=text})
  }
  $('vs-leave').onclick=$('vs-return').onclick=()=>leaveRoom();

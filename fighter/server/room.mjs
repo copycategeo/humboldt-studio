@@ -1,8 +1,4 @@
-import standard from './answers.mjs';
-const answers=[...standard,['북한','조선민주주의인민공화국'],['필리핀']];
-const easyNames=new Set('대한민국 북한 중국 일본 몽골 인도 베트남 태국 필리핀 인도네시아 러시아 영국 프랑스 독일 이탈리아 스페인 사우디아라비아 튀르키예 이집트 남아프리카공화국 마다가스카르 미국 캐나다 멕시코 브라질 아르헨티나 칠레 페루 호주 뉴질랜드'.split(' '));
-const easy=answers.flatMap(([name],i)=>easyNames.has(name)?[i]:[]);
-const seconds=[12,10,7];
+import answers,{quizSeconds as seconds,shuffledQuiz} from './answers.mjs';
 const lengths=[920,1020,1120,1020];
 export class Room {
  constructor(empty=()=>{}){this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
@@ -74,22 +70,11 @@ export class Room {
   return a.splice(Math.floor(Math.random()*a.length),1)[0]
  }
  nextQuestion(){
-  if(this.s.level!==0)return this.pick(this.deck,standard.length);
   if(!this.deck.length){
-   this.deck=easy.slice();
-   for(let i=this.deck.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [this.deck[i],this.deck[j]]=[this.deck[j],this.deck[i]]
-   }
-   // Avoid the previous opener on a rematch and a repeat at a deck boundary.
-   const blocked=this.s.num===0?this.easyOpener:this.s.q;
-   if(this.deck.at(-1)===blocked){
-    const j=Math.floor(Math.random()*(this.deck.length-1));
-    this.deck[this.deck.length-1]=this.deck[j];this.deck[j]=blocked
-   }
-   if(this.s.num===0)this.easyOpener=this.deck.at(-1)
+   this.deck=shuffledQuiz(this.s.level,this.previousCountry,this.s.num===0?this.opener:-1);
+   if(this.s.num===0)this.opener=this.deck.at(-1)
   }
-  return this.deck.pop()
+  return this.previousCountry=this.deck.pop()
  }
  ask(){
   const s=this.s;this.lock=[0,0];

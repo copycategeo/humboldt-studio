@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V089 · TEST</title>
+    <title>GEO FIGHTER · V090 · TEST</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/study.css">
@@ -98,8 +98,8 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V089 · TEST
-        <small>연습 대전　 ·　 30개국　 |　 ESC 일시정지</small>
+        HUMBOLDT SQUID STUDIO　 /　 V090 · TEST
+        <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
         <aside>
@@ -123,9 +123,9 @@
         </div>
         <div id="ai-choice" class="title-menu" role="group" aria-labelledby="ai-heading" hidden>
           <strong id="ai-heading">AI 난이도 선택</strong>
-          <button class="menu-choice" data-ai="0">쉬움</button>
-          <button class="menu-choice" data-ai="1">보통</button>
-          <button class="menu-choice" data-ai="2">어려움</button>
+          <button class="menu-choice" data-ai="0">쉬움<small>30개국 · 12초</small></button>
+          <button class="menu-choice" data-ai="1">보통<small>60개국 · 10초</small></button>
+          <button class="menu-choice" data-ai="2">어려움<small>100개국 · 7초</small></button>
           <button class="menu-choice" id="ai-back">돌아가기</button>
         </div>
         <div id="remote" hidden>
@@ -252,15 +252,15 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V089 · TEST</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V090 · TEST</span></div>
       </div>
       <div id="vs-room" hidden>
         <canvas id="vs-screen" width="1600" height="900"></canvas>
         <div id="vs-actions">
           <button id="vs-leave">대기실</button><button id="vs-pick">캐릭터 변경</button><select id="vs-level" aria-label="대전 난이도">
            <option value="0">쉬움 · 30개국 · 12초</option>
-           <option value="1" selected>보통 · 30개국 · 10초</option>
-           <option value="2">어려움 · 30개국 · 7초</option>
+           <option value="1" selected>보통 · 60개국 · 10초</option>
+           <option value="2">어려움 · 100개국 · 7초</option>
           </select><button id="vs-ready">준비 완료</button>
         </div>
       </div>

@@ -9,8 +9,6 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
-next();
-state = "ready";
-bot = 4.5;
+
 hud();
 requestAnimationFrame(frame);

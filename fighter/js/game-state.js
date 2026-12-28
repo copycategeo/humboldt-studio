@@ -1,4 +1,10 @@
-let aiLevel = 1;
+let aiLevel=1,aiOpener=-1;
+function preparePractice(){
+  deck=[];n=0;next();state='ready';
+  $('seconds').textContent=quizSeconds[aiLevel].toFixed(1)+'초';
+  $('timebar').style.width='100%';
+  document.querySelector('footer small').textContent='연습 대전　 ·　 '+quizPools[aiLevel].length+'개국　 |　 ESC 일시정지';
+}
 let state = "ready",
   paused = false,
   t = 0,
@@ -38,19 +44,11 @@ function hud() {
 function next() {
   ko = heavy = decisive = false;
   $("call").className = "";
-  if (!deck.length) {
-    deck = countries.slice();
-    for (let i = deck.length - 1; i > 0; i--) {
-      let j = Math.floor(Math.random() * (i + 1));
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    if (!n || deck.at(-1) == cur) {
-      let j = n ? 0 : deck.indexOf(countries[0]);
-      [deck[j], deck[29]] = [deck[29], deck[j]];
-    }
-  }
+  if(!deck.length)deck=shuffledQuiz(aiLevel,duelCountries.indexOf(cur),n===0?aiOpener:-1);
   $("timebar").style.background = "";
-  cur = deck.pop();
+  const qIndex=deck.pop();
+  if(!n)aiOpener=qIndex;
+  cur=duelCountries[qIndex];
   ++n;
   map();
   round = t;
@@ -230,7 +228,7 @@ function tick() {
     }
     return;
   }
-  if (state == "ask" && age >= 10) {
+  if (state == "ask" && age >= quizSeconds[aiLevel]) {
     resolve();
     return;
   }
@@ -242,10 +240,10 @@ function tick() {
     lock = 0;
     hint(normal);
   }
-  let left = Math.max(0, state == "wind" ? move.time - (t - first) : 10 - age);
+  let left = Math.max(0, state == "wind" ? move.time - (t - first) : quizSeconds[aiLevel] - age);
   $("seconds").textContent = left.toFixed(1) + "초";
   $("timebar").style.width =
-    (100 * left) / (state == "wind" ? move.time : 10) + "%";
+    (100 * left) / (state == "wind" ? move.time : quizSeconds[aiLevel]) + "%";
 }
 function submit() {
   if(net.active)return net.answer();
