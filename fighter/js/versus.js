@@ -1,7 +1,7 @@
 // Match presentation. The server owns the ready state and the first question.
 const versus=(()=>{
  const panel=$('vs-room'),canvas=$('vs-screen'),g=canvas.getContext('2d'),cue=$('vs-cue');
- const bg=new Image();bg.src=getComputedStyle($('back')).backgroundImage.match(/url\("([^"]+)"/)[1];
+
  let data,player,room,stamp,anim=0,intro=false;
  const side=i=>i?'#ff8262':'#67eaff';
  function label(s,x,y,size,fill='#fff',max=680,face='sans-serif'){
@@ -21,7 +21,7 @@ const versus=(()=>{
   const idle=motionOf(id)?.idle,poses=stanceArt[id];
   const [f]=stepPhase(id,time+i*.15),frame=idle?idle[f]:-1;
   const im=idle?heroFrames[id][frame]:poses[f];
-  if(!spriteReady(im))return;
+  if(!spriteReady(im)||(!idle&&!spriteReady(poses[0])))return;
   const h=ROSTER[id].height,rest=idle?1:h/poses[0].naturalHeight;
   const k=idle?celScale(id,frame):(h-[0,4,9][f])/im.naturalHeight;
   const heel=[101,95,79,0,76,84,0,103,76][id];
@@ -37,11 +37,10 @@ const versus=(()=>{
   g.restore()
  }
  function lobby(time){
-  if(spriteReady(bg))g.drawImage(bg,0,0,1600,900);
+  box(0,0,1600,900,'#253958');
   box(0,0,1600,900,'#07132d66');
   box(0,0,1600,98,'#06142aea');box(0,96,1600,3,'#ffca50');
-  const mismatch=data.heroes.length===2&&data.levels?.[0]!==data.levels?.[1];
-  label(room+(mismatch?'     ·     두 사람의 난이도를 맞춰 주세요':''),800,51,40,'#ffdb6a');
+  label(room+(data.fixed?'   ·   1P가 문제 난이도를 정합니다':'   ·   1P가 문제 난이도와 경기 방식을 정합니다'),800,51,36,'#ffdb6a',1450);
   const joined=data.heroes.length===2,ms=time*1000+data.now-data.arrived;
   for(let i=0;i<2;i++){
    const x=i?1190:410,id=data.heroes[i],ghost=id==null;
@@ -50,7 +49,7 @@ const versus=(()=>{
    fighter(ghost?0:id,i,q<1?q*1.2:time,490*(1-step),ghost);
    box(x-339,646,678,125,'#081631f2');box(x-339,646,678,5,side(i));
    label(ghost?'상대방 기다리는 중':(i+1)+'P   '+data.labels[i],x,692,32,'#fff',636);
-   label(ghost?'· · ·':ROSTER[id].name+'   /   '+['쉬움','보통','어려움'][data.levels?.[i]??1]+'   /   '+(data.ready[i]?'준비 완료':'대기 중'),x,740,28,data.ready[i]?'#ffdc55':side(i))
+   label(ghost?'· · ·':ROSTER[id].name+'   /   '+['쉬움','보통','어려움','아주 어려움'][data.levels?.[i]??1]+'   /   '+(data.ready[i]?'준비 완료':'대기 중'),x,740,28,data.ready[i]?'#ffdc55':side(i))
   }
   if(joined)emblem(.9*smooth((ms-480)/270))
  }
@@ -58,7 +57,7 @@ const versus=(()=>{
   const zoom=smooth(t/.8),shock=clamp(1-(t-.8)/.36)*(t>=.8?1:0);
   g.save();g.translate(9*shock*Math.sin(t*151),6*shock*Math.cos(t*126));
   for(let i=0;i<2;i++){
-   const id=data.heroes[i],im=portraitArt[id];
+   const id=data.heroes[i],im=portrait(id);
    g.save();if(i){g.translate(1600,0);g.scale(-1,1)}
    g.beginPath();g.moveTo(-20,-20);g.lineTo(i?699:900,-20);g.lineTo(i?899:700,920);g.lineTo(-20,920);g.closePath();g.clip();
    const grad=g.createLinearGradient(0,0,820,550);grad.addColorStop(0,i?'#611e2a':'#102a66');grad.addColorStop(1,i?'#ff6935':'#1abbea');
@@ -93,6 +92,9 @@ const versus=(()=>{
  }
  function hide(){cancelAnimationFrame(anim);anim=0;panel.hidden=cue.hidden=true}
  function show(m,seat,name){
+  for(const id of m.heroes){portrait(id);warmGroup(id)}
+  if(m.heroes.length===2)warmGroup(-1);
+  else stanceArt[0].forEach(im=>{if(!im.src)im.src=spritePaths.get(im)});
   const next=m.phase==='ready',keep=!next&&!intro&&data&&data.arrived===m.arrived&&!panel.hidden;
   hide();data=m;player=seat;room=name;intro=next;
   if(!keep)stamp=performance.now()-(next?4000-m.until+m.now:0);
@@ -105,10 +107,21 @@ const versus=(()=>{
    goal.title=m.fixed?'교실 개설자 설정':player===0?'경기 방식 선택':'방장 설정';
    const level=$('vs-level');
    level.hidden=player<0||!m.levels;
-   level.value=String(m.levels?.[player]??1);
-   level.disabled=!!m.ready[player];
+   level.value=String(m.levels?.[0]??1);
+   level.disabled=player!==0||!!m.ready[0];
    $('vs-ready').disabled=m.heroes.length<2||m.levels?.[0]!==m.levels?.[1];
-   $('vs-ready').textContent=m.ready[player]?'준비 취소':'준비 완료'
+   const readyButton=$('vs-ready');
+   readyButton.textContent=m.ready[player]?'준비 취소':'준비 완료';
+   if(player>=0&&!m.ready[player]&&!readyButton.disabled){
+    readyButton.disabled=true;readyButton.textContent='선수 준비 중';
+    const prepare=()=>warmMatch(m.heroes).then(ok=>{
+     if(m!==data||panel.hidden)return;
+     readyButton.textContent=ok?'준비 완료':'불러오기 재시도';
+     readyButton.disabled=false;
+     readyButton.dataset.retry=ok?'':'yes'
+    });
+    readyButton.dataset.retry='';prepare()
+   }
   }
   paint(performance.now())
  }

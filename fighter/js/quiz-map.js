@@ -20,7 +20,9 @@ function map() {
     for(let i=0;i<pw;i+=32)c.strokeRect(i,0,32,h);
     for(let i=0;i<h;i+=32)c.strokeRect(0,i,pw,32);
     c.save(); c.translate(pw/2-cx*k,h/2+cy*k); c.scale(k,k);
-    for(let [i,p] of lands){
+    const dx=(pw/2+2)/k,dy=(h/2+2)/k;
+    for(let [i,p,west,east,south,north] of lands){
+      if(east<cx-dx||west>cx+dx||north<cy-dy||south>cy+dy)continue;
       c.fillStyle=i==id?'#ff5945':'#93bac6';c.strokeStyle='#173750';
       c.lineWidth=(overview?.5:1.2)/k;c.fill(p,'evenodd');c.stroke(p);
     }

@@ -4,11 +4,19 @@ function advance(now) {
   last = Math.max(last, now);
 }
 function frame(now) {
-  advance(now);
-  tick();
-  draw();
-  requestAnimationFrame(frame);
+  if(!$('title-screen').hidden)return;
+  if(state!=='loading'&&!paused){
+    advance(now);tick();if(state!=='loading'&&!paused)draw()
+  }else last=now;
+  battleFrame=requestAnimationFrame(frame);
 }
 
 hud();
-requestAnimationFrame(frame);
+let battleFrame=0;
+function syncBattleLoop(){
+ cancelAnimationFrame(battleFrame);
+ last=performance.now();
+ if($('title-screen').hidden)battleFrame=requestAnimationFrame(frame)
+}
+new MutationObserver(syncBattleLoop).observe($('title-screen'),{attributes:true,attributeFilter:['hidden']});
+syncBattleLoop();

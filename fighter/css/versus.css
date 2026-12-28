@@ -86,3 +86,29 @@ body:has(#title-menu[hidden]) #studio-home,body:has(#title-screen[hidden]) #stud
 #round-cue[data-type=fight] strong{font-size:17cqw;color:#fff7dd}
 #round-cue span{font:bold clamp(13px,3.5cqw,48px)/1.32 sans-serif;text-align:center;padding:.28em .8em;background:#0b1129ed;border-block:2px solid #f8c361;color:#fff1c4;max-width:96%;overflow-wrap:anywhere}
 #round-cue span:empty{display:none}
+
+#back img{width:100%;height:100%;object-fit:cover;display:block}
+#stage.arena-loading:after{content:"무대 준비 중";position:absolute;inset:0;z-index:99;background:#111b32;color:#ffdc80;display:grid;place-items:center}
+#class-forms :is(#class-options,#class-create,#class-join){display:grid;gap:10px}
+#class-options small{text-align:center}
+#class-options #choose-create{color:#ffd666;border-color:#ffd666}
+#class-options #choose-create:hover{color:#102340}
+#ai-choice{gap:10px}
+main:not(.mobile-layout) #ai-choice{top:370px}
+main:not(.mobile-layout) #ai-choice .menu-choice{height:65px}
+#title-help{top:50%;transform:translate(-50%,-50%);width:860px;gap:18px;max-height:94%;overflow:auto}
+#title-help nav{display:flex;gap:6px}
+#title-help nav button{margin:0;flex:1;width:auto;height:49px;font:bold 21px sans-serif;background:#233555;color:white;border:1px solid #57729e;cursor:pointer}
+#title-help nav button[aria-pressed=true]{background:#ffd15e;color:#101e36}
+#title-help p{text-align:left;word-break:keep-all;padding:9px 0}
+#title-help b{color:#ffdb78}
+.mobile-layout #title-help{position:absolute;left:50%;width:min(95%,620px);gap:5px;z-index:20}
+.mobile-layout #title-help nav button{font-size:13px;padding:2px;height:34px}
+.mobile-layout #title-help p{padding:4px 0}
+.mobile-layout.short-layout #ai-choice .menu-choice{font-size:15px;padding:0 5px}
+
+body:has(#title-screen.choosing) #menu-full{display:none}
+.roster-actions #roster-full{background:#101a2b;color:#d2e2f4;border-color:#60728a;font-size:min(1.36cqw,2.75cqh)}
+.mobile-layout.wide-layout .roster-actions #roster-full{font-size:min(2.3cqw,3.6cqh)}
+.mobile-layout:not(.wide-layout) .roster-actions{gap:2cqw}
+.mobile-layout:not(.wide-layout) .roster-actions :is(button,#roster-full){min-width:0;padding:0 2.1cqw;font-size:min(3.6cqw,3.1cqh);white-space:nowrap}

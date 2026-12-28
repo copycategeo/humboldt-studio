@@ -10,7 +10,7 @@ const geo = WORLD_TOPOLOGY,
 const lands = geo.objects.countries.geometries
   .filter((g) => g.id != "010")
   .map((g) => {
-    let p = new Path2D();
+    let p = new Path2D(),west=Infinity,east=-Infinity,south=Infinity,north=-Infinity;
     for (let poly of g.type == "Polygon" ? [g.arcs] : g.arcs)
       for (let ring of poly) {
         let first = true,
@@ -23,10 +23,12 @@ const lands = geo.objects.countries.geometries
               while (x - prev < -180) x += 360;
               p.lineTo(x, -y);
             }
+            west=Math.min(west,x);east=Math.max(east,x);
+            south=Math.min(south,y);north=Math.max(north,y);
             prev = x;
             first = false;
           }
         p.closePath();
       }
-    return [+g.id, p];
+    return [+g.id,p,west,east,south,north];
   });

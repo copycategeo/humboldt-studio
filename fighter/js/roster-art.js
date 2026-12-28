@@ -1,8 +1,8 @@
 const ROSTER = [
- {name:'훔볼트',style:'자연지리학 · 해류와 식생 및 등온선',height:350,period:.92,color:'#ef626f'},
+ {name:'훔볼트',style:'등온선 지도 · 기온 분포의 시각화',height:350,period:.92,color:'#ef626f'},
  {name:'김정호',style:'대동여지도 · 조선의 지도 제작자',height:337,period:.92,color:'#e7c080'},
  {name:'이푸 투안',style:'장소감 · 공간에 쌓이는 기억',height:320,period:1.2,color:'#ff79b3'},
- {name:'알 이드리시',style:'지도학 · 은제 세계지도와 지중해',height:368,period:1.42,color:'#c5dded'},
+ {name:'알 이드리시',style:'세계 지도 · 70장의 지역 지도',height:368,period:1.42,color:'#c5dded'},
  {name:'크리스탈러',style:'중심지 이론 · 육각형 배후지',height:342,period:1.0,color:'#ffcf66'},
  {name:'에라토스테네스',style:'지구 둘레 측정 · 그리스 중장보병',height:354,period:1.28,color:'#68c4e8'},
  {name:'쾨펜',style:'기후 구분 · 날씨를 조종하는 우산',height:335,period:1.35,color:'#a9d9ff'},
@@ -12,11 +12,11 @@ const ROSTER = [
 let fighterIDs=[0,1];
 // V054. All fighters use the same 12 slots with their own drawings.
 // 0/1 rest, 2..7 technique, 8 guard, 9 recoil, 10 landing, 11 down.
-function loadSprite(src){const im=new Image();im.src=src;return im;}
+
 const heroFrames=GEOGRAPHER_ART.map(a=>a.frames.map(loadSprite));
 const attackArt=PROP_PATHS.map(path=>path?loadSprite(path):null);
 const spriteReady=im=>im.complete&&im.naturalWidth>0;
-const artReady=()=>fighterIDs.every(id=>heroFrames[id].every(spriteReady))&&attackArt.every(im=>!im||spriteReady(im));
+const artReady=()=>readyArt.has(-1)&&fighterIDs.every(id=>readyArt.has(id));
 function motionOf(id){return GEOGRAPHER_ART[id].motion;}
 function celScale(id,f){
  const a=GEOGRAPHER_ART[id];

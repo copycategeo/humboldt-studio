@@ -27,13 +27,14 @@ $("banner").onclick = () => {
   else begin();
 };
 function toggle() {
+  if(state==='loading')return;
   if(net.active)return;
   if (state == "over") return;
   if (state == "ready") {
     begin();
     return;
   }
-  paused = !paused;
+  paused = !paused;last=performance.now();
   $("shade").hidden = !paused;
   $("title").textContent = "일시정지";
   $("summary").textContent =
@@ -46,11 +47,12 @@ function exitPractice(){
   if(state!=='over'&&!confirm('진행 중인 AI 대전을 끝내고 게임 메인으로 돌아갈까요?')){
     last=performance.now();if(!paused)focusInput(true);return
   }
+  arenaTicket++;plannedArena=null;$('stage').classList.remove('arena-loading');
   roundCue();nextRival=false;paused=false;state='ready';entry.blur();entry.value='';
   $('shade').hidden=$('banner').hidden=true;
   $('stage').classList.remove('finished');$('back').style.filter='';
   $('title-screen').hidden=false;$('title-menu').hidden=false;
-  formatStep(false);
+  formatStep(0);
   for(const el of document.querySelectorAll('main > header,main > section,main > footer,#shade,#answer'))el.inert=true;
   $('menu-ai').focus({preventScroll:true});scheduleResize()
 }
@@ -64,7 +66,7 @@ $("go").onclick = () => {
 function isFull(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
 function fullLabel(){
  const text=isFull()?'전체화면 해제':'전체화면';
- for(const id of ['full','menu-full']){
+ for(const id of ['full','menu-full','roster-full']){
   $(id).title=text;$(id).setAttribute('aria-label',text);$(id).textContent=text
  }
  scheduleResize()
@@ -87,7 +89,7 @@ async function switchFull(auto=false){
  }
  fullLabel()
 }
-$('menu-full').onclick=$('full').onclick=()=>switchFull();
+$('roster-full').onclick=$('menu-full').onclick=$('full').onclick=()=>switchFull();
 document.addEventListener('fullscreenchange',fullLabel);
 document.addEventListener('webkitfullscreenchange',fullLabel);
 $('title-menu').addEventListener('click',e=>{
@@ -110,7 +112,7 @@ onkeydown = (e) => {
   }
 };
 const fullSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) && (document.fullscreenEnabled !== false || !!document.webkitFullscreenEnabled);
-if(!fullSupported){$('full').hidden=true;$('menu-full').hidden=true}
+if(!fullSupported){$('roster-full').hidden=true;$('full').hidden=true;$('menu-full').hidden=true}
 document.onvisibilitychange = () => {
   if (document.hidden && !paused && !["over", "ready"].includes(state))
     toggle();

@@ -1,15 +1,33 @@
 const arenaFiles=GEO_ARENAS.list.map(row=>row[0]);
 let usedArenas=[];
 let arenaIndex=-1, matchGoal=1, opponents=[], opponentIndex=0, nextRival=false;
+let arenaTicket=0,plannedArena=null;
+function loadStage(index){
+ const image=new Image();
+ image.alt='';image.src='assets/stage/'+arenaFiles[index]+'.webp';
+ return {index,ready:image.decode().then(()=>image,()=>null)}
+}
+function planRival(hero){
+ return loadStage(GEO_ARENAS.pick([hero],arenaIndex,usedArenas))
+}
+function showStage(index,image){
+ arenaIndex=index;
+ $('location').textContent=image?'⚑　'+GEO_ARENAS.list[index][1]:'';
+ $('back').replaceChildren(...(image?[image]:[]));
+ $('stage').classList.remove('arena-loading')
+}
 function setArena(index){
  if(index===arenaIndex)return;
- arenaIndex=index;
- $('location').textContent='⚑　'+GEO_ARENAS.list[index][1];
- $('back').style.backgroundImage='url("assets/stage/'+arenaFiles[index]+'.webp"),url("assets/stage/courtyard.webp")';
+ const ticket=++arenaTicket;
+ arenaIndex=index;$('stage').classList.add('arena-loading');
+ loadStage(index).ready.then(image=>requestAnimationFrame(()=>{
+  if(ticket===arenaTicket){showStage(index,image);draw()}
+ }))
 }
 let previousOpener=-1;
 try{previousOpener=Number(sessionStorage.getItem('geo-ai-opener')??-1)}catch{}
-function startSeries(){
+function planSeries(){
+ trimArt([fighterIDs[0]]);warmGroup(fighterIDs[0],'high');warmGroup(-1);
  opponents=ROSTER.map((_,i)=>i).filter(i=>i!==fighterIDs[0]);
  for(let i=opponents.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1));[opponents[i],opponents[j]]=[opponents[j],opponents[i]]
@@ -18,29 +36,53 @@ function startSeries(){
   const j=1+Math.floor(Math.random()*(opponents.length-1));
   [opponents[0],opponents[j]]=[opponents[j],opponents[0]]
  }
+}
+function startSeries(planned=false){
+ if(!planned)planSeries();
  previousOpener=opponents[0];
  try{sessionStorage.setItem('geo-ai-opener',String(previousOpener))}catch{}
- usedArenas=[];opponentIndex=0;startRival()
+ usedArenas=[];plannedArena=null;opponentIndex=0;startRival()
 }
-function startRival(){
+async function startRival(){
+ const ticket=++arenaTicket;
+ nextRival=false;state='loading';$('answer').inert=true;$('stage').classList.add('arena-loading');
+ const plan=plannedArena||planRival(opponents[opponentIndex]);plannedArena=null;
+ const pair=[fighterIDs[0],opponents[opponentIndex]];
+ trimArt(pair);
+ const [image,ready]=await Promise.all([plan.ready,warmMatch(pair)]);
+ if(ticket!==arenaTicket)return;
+ if(!ready){
+  $('stage').classList.remove('arena-loading');
+  state='over';wins=[0,0];$('banner').hidden=false;$('banner').textContent='이미지 로딩 실패 · 다시 시도';
+  return
+ }
+ await new Promise(requestAnimationFrame);
+ if(ticket!==arenaTicket)return;
+ showStage(plan.index,image);
  roundCue();
  nextRival=false;winAge=0;paused=false;last=performance.now();
  fighterIDs[1]=opponents[opponentIndex];
  for(let i=0;i<2;i++)$('fighter-name'+i).textContent=ROSTER[fighterIDs[i]].name;
  if(usedArenas.length>=arenaFiles.length)usedArenas=[];
- setArena(GEO_ARENAS.pick([fighterIDs[1]],arenaIndex,usedArenas));
+
  usedArenas.push(arenaIndex);
  $('back').style.filter='';$('stage').classList.remove('finished');
  $('answer').inert=false;$('shade').hidden=true;$('clock').textContent='60';
  hp=[100,100];energy=[0,0];correct=guards=0;miss=[];hud();
- preparePractice();begin()
+ preparePractice();begin();draw();
+ const upcoming=opponents[opponentIndex+1];
+ if(upcoming!=null&&!navigator.connection?.saveData){
+  setTimeout(()=>{if(ticket===arenaTicket&&state!=='over')warmGroup(upcoming,'low')},3000)
+ }
 }
+const levelNames=['쉬움','보통','어려움','아주 어려움'];
+function aiBaseSeconds(level,index){return [10,8,7,6][level]-2*index/7}
 function aiResponseTime(random=Math.random){
  if(random()>=.95)return Infinity;
  const letters=Math.min(...cur[1].split('/').map(v=>v.length));
- const base=[5,4.9,4.7,4.5,4.2,3.9,3.5,3][opponentIndex];
+ const base=aiBaseSeconds(cpuLevel,opponentIndex);
  const typingDelay=Math.max(0,.48*letters-1.2);
- return Math.min(9.8,base+typingDelay+random()*.7)
+ return Math.min(quizSeconds[aiLevel],base+typingDelay+random()*.7)
 }
 let wins=[0,0],roundNo=1,breakUntil=0;
 function showScore(){
@@ -76,15 +118,15 @@ function aiRoundEnd(){
  if(!expired&&wins.includes(matchGoal))return finish();
  state='intermission';breakUntil=t+(expired?2.85:1.65);
  entry.value='';$('answer').inert=true;
- $('seconds').textContent='';$('timebar').style.width='0%';
+ $('seconds').textContent='';timeRatio(0);
  say('');hint('');verdictCue(win,expired,breakUntil-t)
 }
-let aiLevel=1,aiOpener=-1;
+let cpuLevel=1,aiLevel=1,aiOpener=-1;
 function preparePractice(){
   wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
   $('seconds').textContent=quizSeconds[aiLevel].toFixed(1)+'초';
-  $('timebar').style.width='100%';
-  document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+['쉬움','보통','어려움'][aiLevel];
+  timeRatio(1);
+  document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+'문제 '+levelNames[aiLevel]+' · AI '+levelNames[cpuLevel];
 }
 let state = "ready",
   paused = false,
@@ -113,6 +155,13 @@ const say = (s) => ($("call").textContent = s),
     try { entry.focus({ preventScroll: true }); } catch { entry.focus(); }
   },
   normal = "상대의 공격이 닿기 전에 맞히면 자동 방어!";
+function setNumericText(id,value){
+ const el=$(id),text=String(value);
+ if(el.textContent!==text)el.textContent=text
+}
+function timeRatio(value){
+ $('timebar').style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'
+}
 function hud() {
   for (let i of [0, 1]) {
     let bar = $("h" + i).parentNode;
@@ -200,7 +249,7 @@ function wouldDecide(){
 function startSpecial(){
  sceneStart=first+move.time;
  state='cinema';
- $('timebar').style.width='0%';
+ timeRatio(0);
  $('seconds').textContent='';
  entry.value='';
  hint(blocked?(who?'방어 성공':'상대 방어'):'');
@@ -208,7 +257,7 @@ function startSpecial(){
 function resolve() {
   hit = t;
   state = "result";
-  $("timebar").style.width = "0%";
+  timeRatio(0);
   $("seconds").textContent = "";
   let name = cur[1].split("/")[0];
   hint("정답　" + name);
@@ -261,6 +310,7 @@ function finish() {
   if(!net.active){
    const won=wins[0]===matchGoal;
    nextRival=won&&opponentIndex+1<opponents.length;
+   if(nextRival)plannedArena=planRival(opponents[opponentIndex+1]);
    $('banner').hidden=nextRival;
    $('banner').textContent=won?'새 도전':'다시 도전';
    say(won?(nextRival?'승리!':'전원 격파!'):'패배');
@@ -272,7 +322,7 @@ function tick() {
     opponentIndex++;startRival();return
   }
   if(net.active)return net.tick();
-  if (paused || ["ready", "over"].includes(state)) return;
+  if (paused || ["ready", "over","loading"].includes(state)) return;
   if(state==='intermission'){
     if(t<breakUntil)return verdictCue(lastVictor,expired,breakUntil-t);
     if(wins.includes(matchGoal))return finish();
@@ -297,7 +347,7 @@ function tick() {
       if (special) startSpecial();
       else if(decisive){
         state='closing';
-        $('seconds').textContent='';$('timebar').style.width='0%';
+        $('seconds').textContent='';timeRatio(0);
         entry.value='';hint('');
       }
       else {resolve();return;}
@@ -322,7 +372,7 @@ function tick() {
     hit=sceneStart+SPECIAL_CONTACT;
   }
   const remain = Math.max(0, 60 - (t - start));
-  $("clock").textContent = Math.ceil(remain);
+  setNumericText('clock',Math.ceil(remain));
   if (state == "result") {
     if (t - hit > (ko ? 2.35 : heavy ? 1.65 : 1.28)) {
       if (!remain || hp.includes(0)) aiRoundEnd();
@@ -343,13 +393,12 @@ function tick() {
     hint(normal);
   }
   let left = Math.max(0, state == "wind" ? move.time - (t - first) : quizSeconds[aiLevel] - age);
-  $("seconds").textContent = left.toFixed(1) + "초";
-  $("timebar").style.width =
-    (100 * left) / (state == "wind" ? move.time : quizSeconds[aiLevel]) + "%";
+  setNumericText('seconds',left.toFixed(1)+'초');
+  timeRatio(left/(state==="wind"?move.time:quizSeconds[aiLevel]));
 }
 function submit() {
   if(net.active)return net.answer();
-  if (paused || state==="intermission" || state==="roundIntro" || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
+  if (paused || state==='loading' || state==="intermission" || state==="roundIntro" || state == "over" || state == "result" || state === "cinema" || state === "closing") return;
   advance(performance.now());
   let v = entry.value.replace(/\s/g, "").toUpperCase();
   if (state == "ready") begin();

@@ -38,9 +38,9 @@ export class Room {
    if(!this.s){
     if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
      if(this.goal!==m.goal){this.goal=m.goal;this.ready.clear();this.staging()}
-    }else if(Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&!this.ready.has(seat)){
+    }else if(Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&seat===0&&!this.ready.has(0)){
      if(this.levels[seat]!==m.level){
-      this.levels[seat]=m.level;this.ready.clear();this.staging()
+      this.levels.fill(m.level);this.ready.clear();this.staging()
      }
     }else if(Number.isInteger(m?.hero)&&m.hero>=0&&m.hero<9&&!this.ready.has(seat)){
      this.players[seat].hero=m.hero;this.onRoster?.();this.staging()

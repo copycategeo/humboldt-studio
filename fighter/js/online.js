@@ -80,7 +80,7 @@ const net=(()=>{
   const size=classroom.session.size||10,byes=2**Math.ceil(Math.log2(size))-size;
   $('cup-mode').textContent=size+'인 토너먼트';
   $('cup-guide').textContent=size+'명 참가 시 무작위 추첨'+(byes?' · 부전승 '+byes+'명':'')+' · 경기 관전 가능';
-  $('duel-mode').nextElementSibling.textContent=(classroom.session.goal===2?'3판 2선승제':'단판제')+' · 두 명이 난이도를 맞추고 준비를 누르면 시작합니다.';
+  $('duel-mode').nextElementSibling.textContent=(classroom.session.goal===2?'3판 2선승제':'단판제')+' · 1P가 난이도를 정하고 두 명이 준비를 누르면 시작합니다.';
   $('cup-guide').textContent+=' · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][classroom.session.format||0];
   $('lan-guide').textContent='교실 코드　'+classroom.session.code;
   $('duel-mode').focus({preventScroll:true})
@@ -231,9 +231,10 @@ const net=(()=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
  };
  $('vs-level').onchange=e=>{
-  if(staging&&seat>=0&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
+  if(staging&&seat===0&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
  };
  $('vs-ready').onclick=()=>{
+  if(staging&&$('vs-ready').dataset.retry==='yes'&&!staging.ready[seat])return stageView();
   if(staging&&seat>=0)socket.send(JSON.stringify({ready:!staging.ready[seat]}))
  };
  $('vs-pick').onclick=()=>{
@@ -326,7 +327,7 @@ const net=(()=>{
   $('vs-return').hidden=cup||m.phase!=='over'||seat<0;
   const fresh=!active||m.phase==='ready'||m.num!==latest.num;
   if(!active){
-   disconnected=false;active=true;if(cup)clearStudent();$('net-id').textContent='';fighterIDs=m.heroes;
+   disconnected=false;active=true;trimArt(m.heroes);warmMatch(m.heroes);if(cup)clearStudent();$('net-id').textContent='';fighterIDs=m.heroes;
    $('title-screen').hidden=true;
    for(const el of document.querySelectorAll('main > header,main > section,main > footer'))el.inert=false;
    for(let i=0;i<2;i++)$('fighter-name'+i).textContent=(seat===i?'나 · ':'')+m.labels[i];
@@ -370,9 +371,9 @@ const net=(()=>{
   const left=Math.max(0,latest.until/1000-t),playing=state==='ask'||state==='wind';
   if(state==='intermission')verdictCue(latest.roundWinner,latest.expired,left);
   if(state==='roundIntro')introCue(left);
-  $('clock').textContent=Math.min(60,Math.ceil(Math.max(0,latest.end/1000-t-(['cinema','closing'].includes(state)?left:0))));
-  $('seconds').textContent=playing?left.toFixed(1)+'초':'';
-  $('timebar').style.width=playing?Math.min(100,100*left/(state==='ask'?(latest.questionSeconds??10):move.time))+'%':'0%'
+  setNumericText('clock',Math.min(60,Math.ceil(Math.max(0,latest.end/1000-t-(['cinema','closing'].includes(state)?left:0)))));
+  setNumericText('seconds',playing?left.toFixed(1)+'초':'');
+  timeRatio(playing?left/(state==='ask'?(latest.questionSeconds??10):move.time):0)
  }
  function answer(){
   if(!socket||seat<0||!(state==='ask'||state==='wind'&&who!==seat&&!blocked))return;

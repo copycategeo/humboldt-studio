@@ -76,8 +76,12 @@ function combatSprite(id,f,x,y,dir,angle=0,alpha=1){
  drawHero(c,id,f,dir);c.restore();
 }
 function draw(){
- const target=$('fight'),rect=$('stage').getBoundingClientRect(),dpr=window.devicePixelRatio||1;
- const density=Math.min(2.5,Math.max(1,Math.ceil(Math.max((rect.width-2)/1010,(rect.height-2)/752)*dpr*4)/4));
+ const target=$('fight');
+ if(!fightDensity){
+  const rect=$('stage').getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  fightDensity=Math.min(2.5,Math.max(1,Math.ceil(Math.max((rect.width-2)/1010,(rect.height-2)/752)*dpr*4)/4));
+ }
+ const density=fightDensity;
  const bw=Math.round(1010*density),bh=Math.round(752*density);
  if(target.width!==bw||target.height!==bh){target.width=bw;target.height=bh;}
  c.setTransform(bw/1010,0,0,bh/752,0,0);c.clearRect(0,0,1010,752);if(!artReady())return;

@@ -44,11 +44,21 @@ const classroom=(()=>{
    }catch{if(owner===saved)expiryTimer=setTimeout(schedule,15000)}
   },Math.max(500,(saved.unusedUntil||saved.expires)-Date.now()+500))
  }
+ function classMode(mode){
+  for(const id of ['options','join','create'])el('class-'+id).hidden=id!==mode;
+  panel.querySelector('h2').textContent={options:'교실 대전',join:'교실 대전 · 방 입장',create:'교실 대전 · 방 만들기'}[mode];
+  status.textContent='';
+  if(mode==='join')code.focus();
+  if(mode==='create')el('capacity').focus()
+ }
+ el('choose-create').onclick=()=>classMode('create');
+ el('choose-join').onclick=()=>classMode('join');
  function show(){
   leave();
   el('remote').hidden=true;panel.hidden=false;status.textContent='';
   if(owner&&Date.now()>=owner.expires){owner=null;remember()}
   schedule();
+  classMode('options');
   el('class-forms').hidden=!!owner;el('class-share').hidden=!owner;
   if(!owner)return;
   el('share-code').textContent=owner.code;
@@ -118,7 +128,7 @@ const classroom=(()=>{
   if(!confirm('교실을 닫으면 진행 중인 대전도 종료됩니다. 닫을까요?'))return;
   run(async()=>{if(owner.expires>Date.now())await post('end?class='+owner.code,{}, {'X-Owner':owner.owner});owner=current=null;remember();code.value='';show()})
  };
- el('class-back').onclick=()=>{if(!busy){panel.hidden=true;code.value='';el('remote').hidden=false;el('menu-local').focus()}};
+ el('class-back').onclick=()=>{if(!busy){if(!owner&&el('class-options').hidden)return classMode('options');panel.hidden=true;code.value='';el('remote').hidden=false;el('menu-local').focus()}};
  panel.onkeydown=e=>{
   if(e.key==='Escape')el('class-back').click();
   if(e.key==='Enter'&&e.target===code)join();

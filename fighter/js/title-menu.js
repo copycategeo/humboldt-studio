@@ -58,3 +58,10 @@
     e.preventDefault();
   });
 })();
+
+$('title-help').querySelectorAll('nav button').forEach((button,index)=>{
+ button.onclick=()=>{
+  $('title-help').querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  $('title-help').querySelectorAll(':scope > div').forEach((d,i)=>d.hidden=i!==index)
+ }
+});

@@ -1,8 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const gameMain = document.querySelector('main'), answerForm = $('answer'), mapArticle = $('atlas').parentNode;
 const touchInput = () => matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && screen.width <= 1400 && !matchMedia('(pointer: fine)').matches);
+let fightDensity=0;
 let mobileLayout = false, mapLayoutKey = '', resizeFrame = 0;
 function resize() {
+  fightDensity=0;
   const vv = window.visualViewport;
   const w = Math.max(1, vv ? vv.width : innerWidth), h = Math.max(1, vv ? vv.height : innerHeight);
   const x = vv ? vv.pageLeft : scrollX, y = vv ? vv.pageTop : scrollY;
@@ -43,5 +45,4 @@ window.visualViewport?.addEventListener('resize',scheduleResize);
 window.visualViewport?.addEventListener('scroll',scheduleResize);
 document.addEventListener('focusin',scheduleResize);
 document.addEventListener('focusout',scheduleResize);
-resize();
 scheduleResize();
