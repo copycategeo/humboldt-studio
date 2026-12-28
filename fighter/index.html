@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V104</title>
+    <title>GEO FIGHTER · V111</title>
     <link rel="stylesheet" href="css/typography.css">
-    <link rel="stylesheet" href="css/game.css?v=104">
+    <link rel="stylesheet" href="css/game.css?v=111">
     <link rel="stylesheet" href="css/study.css">
     <link rel="stylesheet" href="css/online.css">
-    <link rel="stylesheet" href="css/channel.css">
-    <link rel="stylesheet" href="css/versus.css?v=104">
+    <link rel="stylesheet" href="css/channel.css?v=111">
+    <link rel="stylesheet" href="css/versus.css?v=111">
   <script defer src="js/visits.js" data-game="fighter"></script></head>
   <body>
     <main>
@@ -99,7 +99,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V104
+        HUMBOLDT SQUID STUDIO　 /　 V111
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -124,14 +124,14 @@
         </div>
         <div id="ai-choice" class="title-menu" role="group" aria-labelledby="ai-heading" hidden>
           <strong id="ai-heading">문제 난이도 선택</strong>
-          <button class="menu-choice" data-ai="0">쉬움<small>30개국 · 15초</small></button>
-          <button class="menu-choice" data-ai="1">보통<small>60개국 · 15초</small></button>
-          <button class="menu-choice" data-ai="2">어려움<small>90개국 · 10초</small></button>
-          <button class="menu-choice" data-ai="3">아주 어려움<small>120개국 · 10초</small></button>
-          <button class="menu-choice" data-cpu="0" hidden>쉬움<small>10초 → 8초</small></button>
-          <button class="menu-choice" data-cpu="1" hidden>보통<small>8초 → 6초</small></button>
-          <button class="menu-choice" data-cpu="2" hidden>어려움<small>7초 → 5초</small></button>
-          <button class="menu-choice" data-cpu="3" hidden>아주 어려움<small>6초 → 4초</small></button>
+          <button class="menu-choice" data-ai="0">쉬움<small>30개국</small></button>
+          <button class="menu-choice" data-ai="1">보통<small>60개국</small></button>
+          <button class="menu-choice" data-ai="2">어려움<small>90개국</small></button>
+          <button class="menu-choice" data-ai="3">아주 어려움<small>120개국</small></button>
+          <button class="menu-choice" data-cpu="0" hidden>쉬움</button>
+          <button class="menu-choice" data-cpu="1" hidden>보통</button>
+          <button class="menu-choice" data-cpu="2" hidden>어려움</button>
+          <button class="menu-choice" data-cpu="3" hidden>아주 어려움</button>
           <button class="menu-choice" data-goal="1" hidden>단판제<small>1승</small></button>
           <button class="menu-choice" data-goal="2" hidden>3판 2선승제<small>2승</small></button>
           <button class="menu-choice" id="ai-back">돌아가기</button>
@@ -236,6 +236,10 @@
             <button id="host">비공개 채널 만들기</button>
             <label>채널 코드 <input id="room-code" maxlength="6" placeholder="영문·숫자 6자리" autocomplete="off" spellcheck="false"></label>
             <div id="room-actions"><button id="join">대전 참가</button><button id="watch">관전</button></div>
+            <div id="rank-bar" class="duel-only">
+             <span class="rank-heading"><svg width="1.35em" height="1.35em" viewBox="0 0 32 32" fill="#ffda60"><path d="M7 3h18v3h6q0 11-10 12l-3 3v4h6v4H8v-4h6v-4l-3-3Q1 17 1 6h6zm0 6H4q1 5 5 6zm18 0-2 6q4-1 5-6z"/><path fill="#905309" d="m16 6 1.5 3 3.5.5-2.5 2.5.5 3.5-3-1.6-3 1.6.5-3.5L11 9.5l3.5-.5Z"/></svg>승리 순위</span>
+             <div id="rank-top"></div><button id="rank-open" aria-haspopup="dialog">전체 순위 ›</button>
+            </div>
             <p id="net-message" role="status"></p>
             <button id="net-back">돌아가기</button>
           </div>
@@ -243,34 +247,20 @@
         <div id="study" hidden role="region" aria-label="지도 학습">
           <div class="study-top"><h2>지도 학습</h2>
             <div id="study-tools"><select id="region" aria-label="권역 선택"><option value="-1">세계 전체</option></select>
-              <button id="less" aria-label="축소">−</button><button id="more" aria-label="확대">＋</button></div>
+              <select id="subregion" aria-label="세부 권역 선택" hidden></select>
+              <button id="less"  aria-label="축소">−</button><output id="zoom-value" aria-label="지도 배율">100%</output><button id="more" aria-label="확대">＋</button></div>
             <button id="st-back">돌아가기</button></div>
           <div id="study-scroll"><canvas id="st-world" width="3000" height="1320"></canvas></div>
-          <div id="st-info"><button id="whole">세계 전체</button><span id="region-note" aria-live="polite"></span></div>
+          <div id="st-info"><button id="parent-area" hidden>권역 전체</button><button id="whole">세계 전체</button><button id="detail" hidden>세부 지도 보기</button><span id="region-note" aria-live="polite"></span></div>
         </div>
         <div id="title-help" class="title-help" hidden>
           <h2>게임 방법</h2>
-          <nav aria-label="게임 방법 목차"><button aria-pressed="true">기본 규칙</button><button>공격·방어</button><button>필살기</button><button>대전 설정</button></nav>
-          <div>
-            <p><b>정답 입력</b>　지도에서 빨간색으로 표시된 나라의 이름을 입력하고 Enter를 누르세요. 틀려도 0.8초 뒤에 다시 입력할 수 있어요.</p>
-            <p><b>문제 시간</b>　쉬움과 보통은 15초, 어려움과 아주 어려움은 10초예요. 둘 다 못 맞히면 피해 없이 다음 문제가 나와요.</p>
-            <p><b>승리 조건</b>　체력은 100으로 시작해요. 상대 체력을 0으로 만들거나 60초가 끝날 때 체력이 더 많으면 이겨요. 동점이면 같은 라운드를 다시 해요.</p>
+          <div class="guide">
+            <p><b>공격</b><span>먼저 맞히면 자동으로 공격해요.</span><strong>상대 체력 −15</strong></p>
+            <p><b>방어</b><span>상대의 공격이 닿기 전에 맞히면 막을 수 있어요.</span><strong>받는 피해 0</strong></p>
+            <p><b>필살기</b><span>기력이 100일 때 먼저 맞히면 자동으로 발동해요.</span><strong>상대 체력 −30</strong></p>
           </div>
-          <div hidden>
-            <p><b>공격</b>　먼저 맞히면 자동으로 공격해요. 일반 공격이 적중하면 상대 체력이 15 줄고 내 기력은 20, 상대 기력은 10 올라요.</p>
-            <p><b>방어</b>　상대가 먼저 맞혀도 포기하지 마세요. 공격이 닿기 전에 정답을 입력하면 피해는 0이고 두 사람의 기력이 각각 15 올라요.</p>
-            <p><b>경기 방식</b>　단판제는 한 번, 3판 2선승제는 두 번 먼저 이기면 돼요. 새 라운드마다 체력은 100, 기력은 0으로 돌아와요.</p>
-          </div>
-          <div hidden>
-            <p><b>발동 조건</b>　기력이 100인 상태에서 상대보다 먼저 맞히면 필살기가 자동으로 나가요. 방어할 때는 내 기력을 쓰지 않아요.</p>
-            <p><b>피해와 소모</b>　필살기는 체력을 30 깎아요. 막혀도 기력 100은 소모돼요. 적중하면 내 기력이 20, 막히면 두 사람의 기력이 15씩 다시 차요.</p>
-            <p><b>예시</b>　일반 공격을 다섯 번 연속 적중시키면 내 기력은 100, 상대 체력은 25예요. 다음 문제도 먼저 맞히고 필살기가 적중하면 즉시 승리해요.</p>
-          </div>
-          <div hidden>
-            <p><b>AI 대전</b>　문제 범위와 AI 속도를 따로 골라요. 출제 범위는 30·60·90·120개국이에요. 이길 때마다 새 상대가 나타나고 8번째까지 기본 응답 시간이 총 2초 줄어요.</p>
-            <p><b>온라인 대전</b>　먼저 입장한 1P가 문제 난이도와 경기 방식을 정해요. 설정이 바뀌면 준비가 풀려요. 두 사람 모두 준비를 누르면 시작해요.</p>
-            <p><b>교실 대전</b>　개설자는 방 만들기에서 인원과 경기 방식을 정해요. 참가자는 방 입장에서 코드 6자리를 입력해 대전하거나 관전해요.</p>
-          </div>
+          <div class="charge">기력 충전　공격 적중 <b>+20</b>　피격 <b>+10</b>　방어 성공 시 양쪽 <b>+15</b></div>
           <button id="menu-back" class="menu-choice primary" type="button">돌아가기</button>
         </div>
         <div id="roster-screen" hidden aria-label="캐릭터 선택">
@@ -292,25 +282,32 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V104</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V111</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
         <div id="vs-actions">
           <button id="vs-leave">← 돌아가기</button><button id="vs-pick">캐릭터 변경</button><select id="vs-level" aria-label="대전 난이도">
-           <option value="0">쉬움 · 30개국 · 15초</option>
-           <option value="1" selected>보통 · 60개국 · 15초</option>
-           <option value="2">어려움 · 90개국 · 10초</option><option value="3">아주 어려움 · 120개국 · 10초</option>
+           <option value="0">쉬움 · 30개국</option>
+           <option value="1" selected>보통 · 60개국</option>
+           <option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option>
           </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-ready">준비 완료</button>
         </div>
       </div>
     </main>
     <a id="studio-home" href="https://www.geogame.co.kr/">← 홈화면으로 돌아가기</a>
     <button type="button" id="menu-full">전체화면</button><span id="fs-note" hidden>브라우저 전체화면 기능을 이용해 주세요.</span>
+  <dialog id="rank-dialog" aria-labelledby="rank-title">
+      <div class="rank-head"><strong id="rank-title" class="rank-heading">승리 순위표</strong><button id="rank-close">닫기　×</button></div>
+      <div id="rank-scope"></div>
+      <div class="rank-line rank-label"><span>순위</span><span>플레이어</span><span>승리 횟수</span></div>
+      <div id="rank-rows" tabindex="0"></div>
+      <div class="rank-note">단판제와 3판 2선승제 모두 최종 승자에게 1승이 기록됩니다.</div>
+    </dialog>
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/map-geometry.js"></script>
-    <script src="data/countries.js?v=104"></script>
+    <script src="data/countries.js?v=111"></script>
     <script src="data/arenas.js"></script>
     <script src="js/quiz-map.js"></script>
     <script src="js/characters/index.js"></script>
@@ -325,10 +322,10 @@
     <script src="js/characters/mercator.js"></script>
     <script src="js/props.js"></script>
     <script src="js/attack-art.js"></script>
-    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=104"></script>
+    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=111"></script>
     <script src="data/damage.js?v=102"></script>
-    <script src="js/game-state.js?v=104"></script>
-    <script src="js/input.js?v=104"></script>
+    <script src="js/game-state.js?v=111"></script>
+    <script src="js/input.js?v=111"></script>
     <script src="js/combat-config.js"></script>
     <script src="js/impact-effects.js"></script>
     <script src="js/character-effects.js"></script>
@@ -339,14 +336,14 @@
     <script src="js/victory.js"></script>
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
-    <script src="js/versus.js?v=104"></script>
-    <script src="js/classroom.js?v=104"></script><script src="js/online.js?v=104"></script>
+    <script src="js/versus.js?v=111"></script>
+    <script src="js/classroom.js?v=111"></script><script src="js/online.js?v=111"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
-    <script src="js/roster-menu.js?v=104"></script>
-    <script src="js/title-menu.js?v=104"></script>
+    <script src="js/roster-menu.js?v=111"></script>
+    <script src="js/title-menu.js?v=111"></script>
     <script src="data/regions.js"></script>
-    <script src="js/study.js"></script>
+    <script src="data/subregions.js"></script><script src="js/study.js"></script>
   </body>
 </html>
 

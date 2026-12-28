@@ -79,7 +79,7 @@ function closeRoster(apply){
 let choiceStep=0;
 function formatStep(step){
  choiceStep=step;
- $('ai-heading').textContent=['문제 난이도 선택','AI 난이도 · 첫 상대 → 8번째','경기 방식 선택'][step];
+ $('ai-heading').textContent=['문제 난이도 선택','AI 난이도','경기 방식 선택'][step];
  const group=['ai','cpu','goal'][step];
  for(const b of $('ai-choice').querySelectorAll('[data-ai],[data-cpu],[data-goal]'))b.hidden=!(group in b.dataset);
  $('ai-choice').querySelector('[data-'+group+'="'+[aiLevel,cpuLevel,matchGoal][step]+'"]').focus()

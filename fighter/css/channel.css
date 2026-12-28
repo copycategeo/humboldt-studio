@@ -129,3 +129,56 @@
 #lobby.duel #rooms .room-buttons button:disabled{background:#296083;color:#b4d6e9;border-color:#649ab7;box-shadow:none;opacity:.72;cursor:default}
 .mobile-layout #lobby.duel #rooms .room-buttons{gap:4px}
 .mobile-layout #lobby.duel #rooms .room-buttons button{font-size:13px;border-width:1px;box-shadow:none}
+
+/* Lobby standings share the room list connection. */
+#lobby.duel #net-message{grid-area:pages;align-self:end;min-height:0;pointer-events:none;font-size:17px}
+#lobby.duel #rank-bar,#rank-dialog{font:bold 20px Arial,"Malgun Gothic",sans-serif;color:white}
+#lobby.duel #rank-bar{grid-area:message;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 20px;background:#061d40;border:2px solid #348ec4;border-radius:9px;white-space:nowrap}
+.rank-heading,.rank-head{display:flex;align-items:center;gap:10px;color:#ffda60}
+#rank-top{flex:1;display:flex;justify-content:space-evenly;font-size:18px;align-items:center;overflow:hidden}
+#rank-top .rank-line{display:flex;align-items:center;gap:12px;border-left:1px solid #376187;padding-left:20px}
+.rank-line[data-place="1"] span:first-child{color:#ffda60}
+.rank-line[data-place="2"] span:first-child{color:#cce2ff}
+.rank-line[data-place="3"] span:first-child{color:#ffa86d}
+.rank-line.mine{color:#73ffeb}
+#lobby.duel #rank-open{height:auto;flex:none;background:linear-gradient(#ffe586,#ffc346);color:#162344;padding:10px 18px;border-radius:6px;font-size:19px;border:0}
+#rank-dialog{width:min(710px,96vw);max-height:94dvh;margin:auto;border-radius:16px;border:3px solid #5bc5f3;background:linear-gradient(135deg,#104778,#071d40);padding:30px 36px;box-shadow:0 10px 0 #020b19,inset 0 0 0 5px #082447}
+#rank-dialog[open]{display:flex;flex-direction:column}
+#rank-dialog::backdrop{background:#010c21cc}
+.rank-head{font-size:1.7em;font-weight:900}
+#rank-close{margin-left:auto;color:white;border:1px solid #539dd3;border-radius:7px;background:#09284e;font-size:.54em;padding:9px 18px}
+#rank-scope{margin:8px 0 22px;color:#bfddfa;font-size:.9em}
+#rank-dialog .rank-line{display:grid;grid-template-columns:24% 1fr 22%;align-items:center;min-height:2.8em;text-align:center;border-radius:7px;margin:6px 0;background:#061c39ad;font-size:1.1em;border:2px solid transparent}
+#rank-dialog .rank-line span:nth-child(2){text-align:left;padding-left:10%}
+#rank-dialog .rank-label{background:none;color:#b5d7f3;font-size:.85em;min-height:1.8em;margin:0}
+#rank-rows{overflow:auto;overscroll-behavior:contain}
+#rank-dialog .mine{background:#0a485d;border-color:#57efda}
+#rank-dialog i{font:bold .73em Arial;background:#71ffe8;color:#043748;border-radius:5px;padding:.2em .5em;margin-left:.6em;vertical-align:middle}
+.rank-note{text-align:center;font-size:.85em;color:#c9e5ff;margin-top:16px;word-break:keep-all}
+.mobile-layout #lobby.duel #rank-bar{padding:3px 6px;font-size:14px;gap:4px;min-height:38px}
+.mobile-layout #rank-top{font-size:13px}
+.mobile-layout #rank-top .rank-line{gap:4px;padding-left:5px}
+.mobile-layout #lobby.duel #rank-open{padding:5px 8px;font-size:14px}
+.mobile-layout #lobby.duel #net-message{font-size:13px}
+.mobile-layout:not(.wide-layout) #rank-top .rank-line:not(:first-child){display:none}
+.mobile-layout:not(.wide-layout) #lobby.duel #net-message:not(:empty){grid-area:rooms;background:#061d40;padding:8px;z-index:1}
+@media(max-width:700px),(max-height:600px){
+ #rank-dialog{font-size:clamp(13px,3.7vw,16px);padding:14px}
+ #rank-close{padding:5px 10px}
+ #rank-scope,.rank-note{margin:6px 0}
+ #rank-dialog .rank-line span:nth-child(2){padding-left:3%}
+}
+@media(max-width:380px){
+ .mobile-layout #rank-bar .rank-heading{font-size:0}
+ .mobile-layout #rank-bar svg{width:21px;height:21px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .mobile-layout.wide-layout #lobby.duel .net-panel{zoom:clamp(.55,calc(100dvh / 515px),1)}
+}
+@media(max-height:680px) and (orientation:portrait){
+ .mobile-layout:not(.wide-layout) #lobby.duel .net-panel{zoom:clamp(.75,calc(100dvh / 680px),1)}
+}
+.mobile-layout.wide-layout #rank-bar{container-type:inline-size}
+@container (max-width:510px){
+ #rank-top .rank-line:nth-child(n+2){display:none}
+}

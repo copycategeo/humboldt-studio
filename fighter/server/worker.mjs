@@ -1,7 +1,7 @@
 import {visits} from './visits.mjs';
 export {PlayCounts} from './visits.mjs';
 export {PublicPlay} from './public.mjs';
-import {Room,params} from './room.mjs';
+import {Room,params,compact,standings} from './room.mjs';
 import {Cup} from './cup.mjs';
 import {randomInt} from 'node:crypto';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -37,7 +37,7 @@ export default {
   if(req.headers.get('Origin')!==url.origin)return fail(403);
   if(path.startsWith('/duel/public/')){
    if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
-   if(!(await env.GATE.limit({key:'public:'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
+   if(!(await env.SCHOOL_GATE.limit({key:(path==='/duel/public/lobby'?'public-entry:':'public-game:')+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
    return env.PUBLIC_PLAY.get(env.PUBLIC_PLAY.idFromName('public-1')).fetch(req)
   }
   const get=code=>env.CHANNEL.get(env.CHANNEL.idFromName('class-'+code));
@@ -65,22 +65,90 @@ export default {
   }
   const code=url.searchParams.get('class');
   if(!/^\d{6}$/.test(code))return fail(400);
-  if(path==='/duel/presence'&&!(await env.GATE.limit({key:'entry:'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
+  if(path==='/duel/presence'&&!(await env.SCHOOL_GATE.limit({key:'entry:'+req.headers.get('CF-Connecting-IP')})).success)return fail(429);
   return get(code).fetch(req)
  }
 };
 export class Channel{
  constructor(ctx){
+  this.ctx=ctx;this.listeners=new Map();this.pending=new Map();
   this.db=ctx.storage;this.connections=new Set();this.rooms=new Map();this.cup=new Cup();
-  this.seats=new Map();
+  this.seats=new Map();this.serial=0;
   ctx.blockConcurrencyWhile(async()=>{
    this.session=await this.db.get('class');
    if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format)}
+   if(this.session)for(const c of ctx.getWebSockets()){
+    const a=c.deserializeAttachment();
+    if(c.readyState!==1||!a||a.epoch!==this.session.expires){c.close(4010,'expired');continue}
+    this.connections.add(c);
+    if(!a.owner){
+     a.serial??=++this.serial;
+     this.serial=Math.max(this.serial,a.serial)
+    }
+    const seat={...a,c,game:null};
+    this.listeners.set(c,seat);
+    if(!a.owner)this.seats.set(a.token,seat)
+   }
   })
  }
+ snapshot(){
+  return Array.from({length:50},(_,i)=>this.rooms.get('LAN'+String(i+1).padStart(3,'0'))?.players.map(p=>p.hero)||[])
+ }
+ pushRooms(force=null){
+  const text=JSON.stringify({rooms:this.snapshot(),ranks:standings(this.seats.values())});
+  for(const seat of force?[force]:this.listeners.values()){
+   if(!seat.listening||seat.c.readyState!==1||seat.game&&!force)continue;
+   if(!force&&seat.last===text)continue;
+   seat.c.send(text);seat.last=text
+  }
+ }
+ changed(){
+  if(this.flush)return;
+  this.flush=setTimeout(()=>{this.flush=null;this.pushRooms()},100)
+ }
+ remember(seat){
+  const {owner,token,listening,epoch,serial,victories}=seat;
+  seat.c.serializeAttachment({owner,token,listening,epoch,serial,victories})
+ }
+ async webSocketMessage(c,data){
+  const s=this.session;
+  if(!s||Date.now()>=this.deadline()||typeof data!=='string'||data.length>100)return c.close(4010,'expired');
+  const existing=this.listeners.get(c);
+  if(existing){
+   if(data!=='rooms'&&data!=='away')return;
+   existing.listening=data==='rooms';this.remember(existing);
+   if(existing.listening)this.pushRooms(existing);
+   return
+  }
+  if(!this.pending.has(c))return c.close(4010,'expired');
+  clearTimeout(this.pending.get(c));this.pending.delete(c);
+  const owner=data==='observe:'+s.ticket;
+  if(!owner&&data!=='enter')return c.close(4001,'invalid');
+  if(!owner&&this.seats.size>=s.limit)return c.close(4020,'full');
+  const token=owner?s.ticket:crypto.randomUUID();
+  const seat={owner,token,c,serial:owner?null:++this.serial,victories:0,epoch:s.expires,game:null,listening:false};
+  this.listeners.set(c,seat);this.remember(seat);
+  if(!owner){this.seats.set(token,seat);this.changed()}
+  if(!owner&&s.unusedUntil){
+   delete s.unusedUntil;
+   await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
+  }
+  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
+ }
+ webSocketClose(c){
+  clearTimeout(this.pending.get(c));this.pending.delete(c);this.connections.delete(c);
+  const seat=this.listeners.get(c);this.listeners.delete(c);
+  if(seat&&!seat.owner&&this.seats.delete(seat.token))this.changed();
+  if(seat?.game?.readyState===1)seat.game.close(4010,'left');
+  if(c.readyState===2)try{c.close(1000,'closed')}catch{}
+ }
+ webSocketError(c){this.webSocketClose(c)}
  async end(){
   this.session=null;
   for(const c of this.connections)try{c.close(4010,'ended')}catch{}
+  clearTimeout(this.flush);this.flush=null;
+  for(const timer of this.pending.values())clearTimeout(timer);
+  this.pending.clear();this.listeners.clear();
   this.seats.clear();this.connections.clear();this.rooms.clear();this.cup=new Cup();
   await Promise.all([this.db.deleteAlarm(),this.db.deleteAll()])
  }
@@ -104,26 +172,9 @@ export class Channel{
   const s=this.session;
   if(!s)return fail(404);
   if(path==='/duel/presence'&&req.headers.get('Upgrade')?.toLowerCase()==='websocket'){
-   const [client,c]=Object.values(new WebSocketPair());c.accept();this.connections.add(c);
-   const token=crypto.randomUUID();
-   const timer=setTimeout(()=>c.close(4003,'timeout'),8000);
-   const leave=()=>{
-    clearTimeout(timer);this.connections.delete(c);
-    const seat=this.seats.get(token);this.seats.delete(token);
-    if(seat?.game?.readyState===1)seat.game.close(4010,'left')
-   };
-   c.addEventListener('close',leave);c.addEventListener('error',leave);
-   c.addEventListener('message',async e=>{
-    if(e.data!=='enter'||s!==this.session||Date.now()>=this.deadline())return c.close(4010,'expired');
-    clearTimeout(timer);
-    if(this.seats.size>=s.limit)return c.close(4020,'full');
-    this.seats.set(token,{c,game:null});
-    if(s.unusedUntil){
-     delete s.unusedUntil;
-     await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
-    }
-    if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,expires:s.expires,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
-   },{once:true});
+   const [client,c]=Object.values(new WebSocketPair());
+   this.ctx.acceptWebSocket(c);this.connections.add(c);
+   this.pending.set(c,setTimeout(()=>c.close(4003,'timeout'),8000));
    return new Response(null,{status:101,webSocket:client})
   }
   if(path==='/duel/status'&&req.method==='POST'){
@@ -136,7 +187,7 @@ export class Channel{
   }
   if(path==='/duel/rooms'&&req.method==='POST'){
    const token=req.headers.get('X-Class');if(token!==s.ticket&&!this.seats.has(token))return fail(403);
-   return reply(Array.from({length:50},(_,i)=>this.rooms.get('LAN'+String(i+1).padStart(3,'0'))?.players.map(p=>p.hero)||[]))
+   return reply(this.snapshot())
   }
   const a=params(req.url);
   if(!a||!/^LAN0(0[1-9]|[1-4]\d|50)$|^TOUR00$/.test(a.code)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
@@ -155,7 +206,7 @@ export class Channel{
    if(seat){
     if(seat.game?.readyState===1)return c.close(4001,'busy');
     seat.game=c;
-    c.addEventListener('close',()=>{if(seat.game===c)seat.game=null})
+    c.addEventListener('close',()=>{if(seat.game===c){seat.game=null;this.changed()}})
    }
    const {role,code,hero}=a;
    let label='관전자';
@@ -165,14 +216,19 @@ export class Channel{
     label=+grade+'학년 '+ +group+'반 '+ +no+'번 '+name
    }
    joined=true;
+   if(url.searchParams.get('stream')==='1')compact.add(c);
    if(code==='TOUR00')return this.cup.join(c,role,hero,label);
    if(!this.rooms.has(code)&&role==='host'){
-    const r=new Room(()=>{if(this.rooms.get(code)===r)this.rooms.delete(code)});
-    r.goal=s.goal||1;r.fixed=true;r.maxClients=s.limit+1;this.rooms.set(code,r)
+    const r=new Room(()=>{if(this.rooms.get(code)===r){this.rooms.delete(code);this.changed()}});
+    r.onRoster=()=>this.changed();r.goal=s.goal||1;r.fixed=true;r.maxClients=s.limit+1;this.rooms.set(code,r)
    }
    const room=this.rooms.get(code);
    if(!room)return c.close(4001,'missing');
-   room.join(c,role,hero,label)
+   room.join(c,role,hero,label,()=>{
+    if(!seat||seat.c.readyState!==1||seat.game!==c)return;
+    seat.victories=(seat.victories||0)+1;
+    this.remember(seat);this.changed()
+   })
   });
   return new Response(null,{status:101,webSocket:client})
  }

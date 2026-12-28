@@ -631,10 +631,10 @@ html { overflow:hidden; background:#060911; }
 .mobile-layout #ai-heading{font-size:19px}
 #net-side[hidden]{display:none}
 
-#ai-choice :is([data-ai],[data-cpu]){justify-content:space-between;padding:0 9%}
-#ai-choice :is([data-ai],[data-cpu]) small{font:600 .64em/1.2 "Malgun Gothic",sans-serif;letter-spacing:0}
-.mobile-layout #ai-choice :is([data-ai],[data-cpu]){padding:0 5%;gap:3px}
-.mobile-layout #ai-choice :is([data-ai],[data-cpu]) small{font-size:11px}
+#ai-choice [data-ai]{justify-content:space-between;padding:0 9%}
+#ai-choice [data-ai] small{font:600 .64em/1.2 "Malgun Gothic",sans-serif;letter-spacing:0}
+.mobile-layout #ai-choice [data-ai]{padding:0 5%;gap:3px}
+.mobile-layout #ai-choice [data-ai] small{font-size:11px}
 .geographer{gap:1.18cqh;margin-top:0}
 .bio-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:1em;font-size:min(1.42cqw,2.6cqh);line-height:1.35;color:#bed6ee;font-weight:600}
 #bio-heading,#bio-heading.long{font-size:min(2.47cqw,4.45cqh);margin-top:.6cqh}
@@ -645,3 +645,4 @@ html { overflow:hidden; background:#060911; }
 .mobile-layout:not(.wide-layout) .bio-meta,.mobile-layout:not(.wide-layout) #bio-concept{font-size:min(3cqw,2.25cqh)}
 .mobile-layout:not(.wide-layout) #bio-heading{font-size:min(4.45cqw,3.3cqh)}
 .mobile-layout:not(.wide-layout) #bio-text{font-size:min(3.54cqw,2.45cqh);line-height:1.38}
+#ai-choice [data-cpu]{justify-content:center;text-align:center}

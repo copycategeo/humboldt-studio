@@ -97,13 +97,9 @@ body:has(#title-menu[hidden]) #studio-home,body:has(#title-screen[hidden]) #stud
 main:not(.mobile-layout) #ai-choice{top:370px}
 main:not(.mobile-layout) #ai-choice .menu-choice{height:65px}
 #title-help{top:50%;transform:translate(-50%,-50%);width:860px;gap:18px;max-height:94%;overflow:auto}
-#title-help nav{display:flex;gap:6px}
-#title-help nav button{margin:0;flex:1;width:auto;height:49px;font:bold 21px sans-serif;background:#233555;color:white;border:1px solid #57729e;cursor:pointer}
-#title-help nav button[aria-pressed=true]{background:#ffd15e;color:#101e36}
 #title-help p{text-align:left;word-break:keep-all;padding:9px 0}
 #title-help b{color:#ffdb78}
 .mobile-layout #title-help{position:absolute;left:50%;width:min(95%,620px);gap:5px;z-index:20}
-.mobile-layout #title-help nav button{font-size:13px;padding:2px;height:34px}
 .mobile-layout #title-help p{padding:4px 0}
 .mobile-layout.short-layout #ai-choice .menu-choice{font-size:15px;padding:0 5px}
 
@@ -112,3 +108,31 @@ body:has(#title-screen.choosing) #menu-full{display:none}
 .mobile-layout.wide-layout .roster-actions #roster-full{font-size:min(2.3cqw,3.6cqh)}
 .mobile-layout:not(.wide-layout) .roster-actions{gap:2cqw}
 .mobile-layout:not(.wide-layout) .roster-actions :is(button,#roster-full){min-width:0;padding:0 2.1cqw;font-size:min(3.6cqw,3.1cqh);white-space:nowrap}
+
+#hint:has(strong){margin-top:6px;line-height:32px;color:#e2edff;font-weight:700}
+#hint strong{font-size:27px;font-weight:900;color:#65ffe0;vertical-align:middle;text-shadow:0 1px 5px #0b4756}
+.mobile-layout #hint:has(strong){margin-top:3px;line-height:20px;font-size:11px}
+.mobile-layout #hint strong{font-size:16px}
+.mobile-layout.short-layout #hint:has(strong){line-height:16px}
+.mobile-layout.short-layout #hint strong{font-size:14px}
+#title-help .guide p{display:grid;grid-template-columns:94px 1fr 155px;gap:16px;align-items:center;padding:20px 0;border-top:1px solid #3e527a;line-height:1.45}
+#title-help .guide b{font-size:27px;text-align:center}
+#title-help .guide strong{color:#ff9971;text-align:right}
+#title-help .guide p:nth-child(2) strong{color:#65ffe0}
+#title-help .charge{background:#09162e;font-size:20px;line-height:1.6;padding:12px 4px;word-break:keep-all}
+.mobile-layout #title-help .guide p{grid-template-columns:58px 1fr 92px;gap:5px;font-size:14px;padding:8px 0}
+.mobile-layout #title-help .guide b{font-size:16px}
+.mobile-layout #title-help .charge{padding:6px;font-size:13px}
+@media(max-width:510px){
+ .mobile-layout #title-help .guide p{grid-template-columns:1fr auto;padding:12px 4px}
+ .mobile-layout #title-help .guide b{text-align:left}
+ .mobile-layout #title-help .guide span{grid-row:2;grid-column:1/-1}
+}
+
+/* Keep the answer row fixed and center the result in the space below it. */
+main:not(.mobile-layout) section>article:first-child{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);align-content:start}
+main:not(.mobile-layout) #answer{display:grid;grid-template-rows:auto minmax(0,1fr)}
+main:not(.mobile-layout) #hint:has(strong){margin:0}
+#hint:has(strong){display:flex;justify-content:center;align-items:center;column-gap:12px;line-height:1.1}
+.mobile-layout #hint:has(strong){column-gap:7px;min-height:20px}
+.mobile-layout.short-layout #hint:has(strong){min-height:16px}

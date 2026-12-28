@@ -2,32 +2,56 @@ import '../data/damage.js';
 import '../data/arenas.js';
 import answers,{quizSeconds as seconds,shuffledQuiz} from './answers.mjs';
 const lengths=[920,1020,1120,1020];
+export const compact=new WeakSet();
+// Only anonymous numbers and match totals leave the lobby.
+export function standings(members){
+ return Array.from(members,m=>[m.serial,m.victories||0]).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
+}
 export class Room {
  constructor(empty=()=>{}){this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
  send(c,msg){if(c.readyState===1)c.send(JSON.stringify(msg))}
- broadcast(msg){for(const c of this.clients)this.send(c,msg)}
+ broadcast(msg){
+  const text=JSON.stringify(msg);
+  for(const c of this.clients)if(c.readyState===1)c.send(text)
+ }
  sync(c){this.send(c,{...this.s,now:Date.now()})}
  update(phase,until){
   clearTimeout(this.timer);Object.assign(this.s,{phase,until});
-  for(const c of this.clients)this.sync(c);
+  // WebSockets preserve order. Spectators get a full snapshot on entry and every new match.
+  const frame={...this.s,now:Date.now()},text=JSON.stringify(frame);
+  let delta;
+  for(const c of this.clients){
+   if(c.readyState!==1)continue;
+   if(!this.lastFrame||phase==='ready'||!compact.has(c)||this.players.some(p=>p.c===c)){c.send(text);continue}
+   if(!delta){
+    const changes={phase,now:frame.now,until};
+    for(const [key,value] of Object.entries(frame)){
+     if(JSON.stringify(value)!==JSON.stringify(this.lastFrame[key]))changes[key]=value??null
+    }
+    delta=JSON.stringify({delta:changes})
+   }
+   c.send(delta)
+  }
+  this.lastFrame=JSON.parse(text);
   if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
- staging(){
-  this.broadcast({staging:true,goal:this.goal,fixed:this.fixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived})
+ staging(single){
+  const msg={staging:true,goal:this.goal,fixed:this.fixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
+  if(single)this.send(single,msg);else this.broadcast(msg)
  }
- join(c,role,hero,label){
+ join(c,role,hero,label,onWin){
   if(this.closed||role==='watch'&&this.players.length!==2||role==='host'&&this.clients.size||role!=='host'&&!this.players.length||role!=='watch'&&this.players.length>=2||this.clients.size>=(this.maxClients??22)){
    c.close(4001,'unavailable');return
   }
   this.clients.add(c);
   const seat=role==='watch'?-1:this.players.length;
-  if(seat>=0)this.players.push({c,hero,label});
+  if(seat>=0){this.players.push({c,hero,label,onWin});this.onRoster?.()}
   this.send(c,{seat,label});
   if(this.s)this.sync(c);
   else{
    if(seat===1)this.arrived=Date.now();
    if(seat>=0){clearTimeout(this.timer);this.timer=setTimeout(()=>this.close(4003),600000)}
-   this.staging()
+   this.staging(seat<0?c:null)
   }
   let last=0;
   c.addEventListener('message',e=>{
@@ -43,6 +67,7 @@ export class Room {
       this.levels.fill(m.level);this.ready.clear();this.staging()
      }
     }else if(Number.isInteger(m?.hero)&&m.hero>=0&&m.hero<9&&!this.ready.has(seat)){
+     if(this.players[seat].hero===m.hero)return;
      this.players[seat].hero=m.hero;this.onRoster?.();this.staging()
     }else if(typeof m?.ready==='boolean'&&this.players.length===2&&this.levels[0]===this.levels[1]){
      if(m.ready)this.ready.add(seat);else this.ready.delete(seat);
@@ -102,7 +127,9 @@ export class Room {
   const win=s.hp[0]===s.hp[1]?-1:Number(s.hp[1]>s.hp[0]);
   s.roundWinner=win;
   s.expired=!s.hp.includes(0);
-  if(win>=0)s.wins[win]++;
+  if(win>=0 && ++s.wins[win]===this.goal && !this.closed && this.players.every(p=>p.c.readyState===1)){
+   this.players[win].onWin?.()
+  }
   if(!s.expired&&s.wins.includes(this.goal))return this.update('over',0);
   this.update('intermission',Date.now()+(s.expired?2850:1650))
  }

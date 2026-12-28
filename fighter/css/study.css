@@ -35,3 +35,29 @@ main:not(.mobile-layout) .title-menu .menu-choice{height:68px}
 .mobile-layout:not(.wide-layout) #study-tools{grid-row:2;grid-column:1/-1}
 .mobile-layout:not(.wide-layout) #region{flex:1}
 .mobile-layout:not(.wide-layout) #study-scroll{align-self:center;max-height:100%}
+
+#study-tools #subregion{width:340px}
+#zoom-value{min-width:74px;text-align:center;color:#f3f8ff;font:bold 21px sans-serif}
+#st-info button{border:2px solid #637fa5;background:#152945;font-size:20px;height:42px;color:#ffdc80;padding:0 16px}
+#st-info #detail{background:#ffda61;color:#101d38;border-color:#ffe597;font-weight:800}
+#st-info{min-height:46px}
+#st-world{user-select:none}
+#st-world:active{cursor:grabbing}
+#study .study-top{padding-right:145px}
+.mobile-layout #study .study-top{padding-right:0;display:grid;grid-template-columns:1fr auto;gap:5px}
+.mobile-layout #study-tools{grid-row:2;grid-column:1/-1;min-width:0}
+.mobile-layout #study-tools :is(#region,#subregion){flex:1;min-width:0;width:0;font-size:14px;padding:0 2px}
+.mobile-layout #zoom-value{font-size:13px;min-width:39px}
+.mobile-layout #st-info{min-height:32px;gap:5px}
+.mobile-layout #study #st-info button{height:30px;font-size:13px;padding:0 5px}
+.mobile-layout #study #st-back{margin-right:102px}
+.mobile-layout #study-scroll{align-self:stretch}
+@media(max-width:540px){
+ .mobile-layout #study-tools{display:grid;grid-template-columns:1fr 34px 40px 34px;gap:4px}
+ .mobile-layout #study-tools :is(#region,#subregion){width:100%}
+ .mobile-layout #study-tools #subregion{grid-row:2;grid-column:1/-1}
+ .mobile-layout #study-tools button{width:34px}
+ .mobile-layout #st-info{flex-wrap:wrap}
+ .mobile-layout #region-note{width:100%;text-align:center}
+}
+.mobile-layout:not(.wide-layout) #study-scroll{align-self:stretch;max-height:none}

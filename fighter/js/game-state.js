@@ -254,13 +254,18 @@ function startSpecial(){
  entry.value='';
  hint(blocked?(who?'방어 성공':'상대 방어'):'');
 }
+function revealAnswer(name,defense=''){
+ const country=document.createElement('strong');
+ country.textContent=name;
+ $('hint').replaceChildren('정답',country,...(defense?['· '+defense]:[]))
+}
 function resolve() {
   hit = t;
   state = "result";
   timeRatio(0);
   $("seconds").textContent = "";
   let name = cur[1].split("/")[0];
-  hint("정답　" + name);
+  revealAnswer(name,blocked?(who?"방어 성공":"상대 방어"):"");
   entry.value = "";
   if (who < 0 || (who == 1 && !blocked)) miss.push(name);
   if (who < 0) {
@@ -272,7 +277,7 @@ function resolve() {
   if (blocked) {
     energy = energy.map((e) => Math.min(100, e + 15));
     say("");
-    hint("정답　" + name + (who ? "　·　방어 성공" : "　·　상대 방어"));
+
     if (who) guards++;
   } else {
     let damage = special ? GEO_DAMAGE.special : GEO_DAMAGE.normal;

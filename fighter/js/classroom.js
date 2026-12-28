@@ -76,21 +76,28 @@ const classroom=(()=>{
   Object.assign(owner,result);remember();displayCount()
  }
  el('refresh-count').onclick=()=>run(refreshCount);
- let line=null;
- function leave(){
-  const c=line;line=null;current=null;if(c)c.close()
+ let line=null,roomListener=null;
+ function watchRooms(fn){
+  if(!fn&&!roomListener)return;
+  roomListener=fn;
+  if(line?.readyState===1)line.send(fn?'rooms':'away')
  }
- function admit(value){
+ function leave(){
+  const c=line;roomListener=null;line=null;current=null;if(c)c.close()
+ }
+ function admit(value,observer=null){
   leave();
   return new Promise((resolve,reject)=>{
    const c=line=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel/presence?class='+value);
    let entered=false;
    const timer=setTimeout(()=>{if(!entered)c.close()},12000);
-   c.onopen=()=>c.send('enter');
+   c.onopen=()=>c.send(observer?'observe:'+observer.ticket:'enter');
    c.onmessage=e=>{
     clearTimeout(timer);
     if(line!==c)return;
-    entered=true;resolve(JSON.parse(e.data))
+    const msg=JSON.parse(e.data);
+    if(msg.rooms){roomListener?.(msg.rooms,msg.ranks);return}
+    entered=true;resolve(msg)
    };
    c.onclose=e=>{
     clearTimeout(timer);
@@ -123,7 +130,9 @@ const classroom=(()=>{
   delete owner.unusedUntil;remember();schedule();panel.hidden=true;onEnter()
  });
  el('join-class').onclick=join;
- el('view-class').onclick=()=>{current=owner;panel.hidden=true;onEnter(true)};
+ el('view-class').onclick=()=>run(async()=>{
+  await admit(owner.code,owner);current=owner;panel.hidden=true;onEnter(true)
+ });
  el('close-class').onclick=()=>{
   if(!confirm('교실을 닫으면 진행 중인 대전도 종료됩니다. 닫을까요?'))return;
   run(async()=>{if(owner.expires>Date.now())await post('end?class='+owner.code,{}, {'X-Owner':owner.owner});owner=current=null;remember();code.value='';show()})
@@ -134,7 +143,7 @@ const classroom=(()=>{
   if(e.key==='Enter'&&e.target===code)join();
 
  };
- return {show,get session(){return current},rooms:()=>post('rooms?class='+current.code,{}, {'X-Class':current.ticket}),
+ return {show,get session(){return current},watchRooms,
  init(fn){
   onEnter=fn;
  }}
