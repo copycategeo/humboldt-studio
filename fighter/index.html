@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V114</title>
+    <title>GEO FIGHTER · V115</title>
     <link rel="stylesheet" href="css/typography.css">
-    <link rel="stylesheet" href="css/game.css?v=114">
-    <link rel="stylesheet" href="css/study.css">
+    <link rel="stylesheet" href="css/game.css?v=115">
+    <link rel="stylesheet" href="css/study.css?v=115">
     <link rel="stylesheet" href="css/online.css">
-    <link rel="stylesheet" href="css/channel.css?v=114">
-    <link rel="stylesheet" href="css/versus.css?v=114">
+    <link rel="stylesheet" href="css/channel.css?v=115">
+    <link rel="stylesheet" href="css/versus.css?v=115">
   <script defer src="js/visits.js" data-game="fighter"></script></head>
   <body>
     <main>
@@ -99,7 +99,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V114
+        HUMBOLDT SQUID STUDIO　 /　 V115
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -226,12 +226,11 @@
         </div>
         <div id="study" hidden role="region" aria-label="지도 학습">
           <div class="study-top"><h2>지도 학습</h2>
-            <div id="study-tools"><select id="region" aria-label="권역 선택"><option value="-1">세계 전체</option></select>
-              <select id="subregion" aria-label="세부 권역 선택" hidden></select>
-              <button id="less"  aria-label="축소">−</button><output id="zoom-value" aria-label="지도 배율">100%</output><button id="more" aria-label="확대">＋</button></div>
-            <button id="st-back">돌아가기</button></div>
-          <div id="study-scroll"><canvas id="st-world" width="3000" height="1320"></canvas></div>
-          <div id="st-info"><button id="parent-area" hidden>권역 전체</button><button id="whole">세계 전체</button><button id="detail" hidden>세부 지도 보기</button><span id="region-note" aria-live="polite"></span></div>
+            <div id="study-tools"><strong id="map-title"></strong>
+              <button id="less" aria-label="축소">−</button><output id="zoom-value" aria-label="지도 배율">100%</output><button id="more" aria-label="확대">＋</button></div>
+            <div class="study-nav"><button id="st-prev" title="이전 지도">뒤로가기</button><button id="st-back" title="메인 메뉴로 돌아가기">돌아가기</button></div></div>
+          <div id="study-scroll"><canvas id="st-world" width="3000" height="1320" tabindex="0" aria-describedby="region-note"></canvas></div>
+          <div id="st-info"><span id="region-note" aria-live="polite"></span></div>
         </div>
         <div id="title-help" class="title-help" hidden>
           <h2>게임 방법</h2>
@@ -262,7 +261,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V114</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V115</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -287,7 +286,7 @@
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/map-geometry.js"></script>
-    <script src="data/countries.js?v=114"></script>
+    <script src="data/countries.js?v=115"></script>
     <script src="data/arenas.js"></script>
     <script src="js/quiz-map.js"></script>
     <script src="js/characters/index.js"></script>
@@ -302,10 +301,10 @@
     <script src="js/characters/mercator.js"></script>
     <script src="js/props.js"></script>
     <script src="js/attack-art.js"></script>
-    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=114"></script>
+    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=115"></script>
     <script src="data/damage.js?v=102"></script>
-    <script src="js/game-state.js?v=114"></script>
-    <script src="js/input.js?v=114"></script>
+    <script src="js/game-state.js?v=115"></script>
+    <script src="js/input.js?v=115"></script>
     <script src="js/combat-config.js"></script>
     <script src="js/impact-effects.js"></script>
     <script src="js/character-effects.js"></script>
@@ -316,14 +315,14 @@
     <script src="js/victory.js"></script>
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
-    <script src="js/versus.js?v=114"></script>
-    <script src="js/classroom.js?v=114"></script><script src="js/online.js?v=114"></script>
+    <script src="js/versus.js?v=115"></script>
+    <script src="js/classroom.js?v=115"></script><script src="js/online.js?v=115"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
-    <script src="js/roster-menu.js?v=114"></script>
-    <script src="js/title-menu.js?v=114"></script>
+    <script src="js/roster-menu.js?v=115"></script>
+    <script src="js/title-menu.js?v=115"></script>
     <script src="data/regions.js"></script>
-    <script src="data/subregions.js?v=114"></script><script src="js/study.js?v=114"></script>
+    <script src="data/subregions.js?v=115"></script><script src="js/study.js?v=115"></script>
   </body>
 </html>
 

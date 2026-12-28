@@ -10,54 +10,55 @@ main:not(.mobile-layout) .title-menu .menu-choice{height:68px}
 #study{position:absolute;inset:0;z-index:10;background:linear-gradient(#1a2b51,#080f22);padding:22px 44px 16px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px}
 .study-top{display:flex;align-items:center;justify-content:space-between}
 .study-top h2{font-size:42px;letter-spacing:-2px;color:#ffd45c;margin:0;text-shadow:3px 4px #5d3443}
-#st-back{border-radius:0;border:2px solid #728ab1;background:#172545;height:2.3em;font-size:24px;padding:0 1em;box-shadow:3px 4px #070e22}
-#st-back:is(:hover,:focus-visible){border-color:#ffda55}
+.study-nav button{border-radius:0;border:2px solid #728ab1;background:#172545;height:2.3em;font-size:24px;padding:0 1em;box-shadow:3px 4px #070e22}
+.study-nav button:is(:hover,:focus-visible){border-color:#ffda55}
 #study-scroll{overflow:auto;display:flex;background:#0b223c;border:2px solid #536d98;scrollbar-color:#7593bd #101832}
 #st-world{flex:none;height:auto;aspect-ratio:1500/660;margin:auto;align-self:flex-start;cursor:pointer;touch-action:pan-x pan-y}
 #study-scroll{min-width:0;min-height:0;overscroll-behavior:contain}
 #study-tools,#st-info{display:flex;align-items:center;gap:9px}
-#study-tools :is(select,button),#whole{border-radius:2px;border:2px solid #637fa5;background:#152945;font-size:23px;height:54px}
-#study-tools select{color:#ffe191;width:290px}
+#study-tools button{border-radius:2px;border:2px solid #637fa5;background:#152945;font-size:23px;height:54px}
 #study-tools button{width:56px;padding:0;font-size:32px}
 #study-tools button:disabled{opacity:.48}
-#study :is(select,button):is(:focus-visible,:hover){border-color:#ffd45c}
+#study button:is(:focus-visible,:hover){border-color:#ffd45c}
 #st-info{justify-content:center;color:#c2d6f2;font-size:21px;min-height:43px}
-#whole{font-size:20px;height:42px;color:#ffdc80}
 .mobile-layout #study{padding:8px max(9px,env(safe-area-inset-right),env(safe-area-inset-left));gap:7px}
 .mobile-layout .study-top h2{font-size:22px}
 .mobile-layout #study-tools{gap:5px}
-.mobile-layout #study :is(button,select){font-size:15px;height:36px;padding:0 8px}
+.mobile-layout #study button{font-size:15px;height:36px;padding:0 8px}
 .mobile-layout #study-tools button{font-size:21px;width:38px}
-.mobile-layout #study-tools select{width:175px}
 .mobile-layout #st-info{font-size:13px;min-height:24px}
-.mobile-layout #st-info button{font-size:13px;height:29px;flex-shrink:0}
 .mobile-layout:not(.wide-layout) .study-top{display:grid;grid-template-columns:1fr auto;gap:7px}
 .mobile-layout:not(.wide-layout) #study-tools{grid-row:2;grid-column:1/-1}
-.mobile-layout:not(.wide-layout) #region{flex:1}
 .mobile-layout:not(.wide-layout) #study-scroll{align-self:center;max-height:100%}
 
-#study-tools #subregion{width:340px}
 #zoom-value{min-width:74px;text-align:center;color:#f3f8ff;font:bold 21px sans-serif}
-#st-info button{border:2px solid #637fa5;background:#152945;font-size:20px;height:42px;color:#ffdc80;padding:0 16px}
-#st-info #detail{background:#ffda61;color:#101d38;border-color:#ffe597;font-weight:800}
 #st-info{min-height:46px}
 #st-world{user-select:none}
 #st-world:active{cursor:grabbing}
 #study .study-top{padding-right:145px}
 .mobile-layout #study .study-top{padding-right:0;display:grid;grid-template-columns:1fr auto;gap:5px}
 .mobile-layout #study-tools{grid-row:2;grid-column:1/-1;min-width:0}
-.mobile-layout #study-tools :is(#region,#subregion){flex:1;min-width:0;width:0;font-size:14px;padding:0 2px}
 .mobile-layout #zoom-value{font-size:13px;min-width:39px}
 .mobile-layout #st-info{min-height:32px;gap:5px}
-.mobile-layout #study #st-info button{height:30px;font-size:13px;padding:0 5px}
 .mobile-layout #study #st-back{margin-right:102px}
 .mobile-layout #study-scroll{align-self:stretch}
 @media(max-width:540px){
  .mobile-layout #study-tools{display:grid;grid-template-columns:1fr 34px 40px 34px;gap:4px}
- .mobile-layout #study-tools :is(#region,#subregion){width:100%}
- .mobile-layout #study-tools #subregion{grid-row:2;grid-column:1/-1}
  .mobile-layout #study-tools button{width:34px}
  .mobile-layout #st-info{flex-wrap:wrap}
  .mobile-layout #region-note{width:100%;text-align:center}
 }
 .mobile-layout:not(.wide-layout) #study-scroll{align-self:stretch;max-height:none}
+.study-nav{display:flex;gap:12px}
+#map-title{color:#ffdc77;font-size:25px;margin-right:20px}
+#st-prev:disabled{opacity:.45;cursor:default}
+#st-world:focus{outline:none}
+.mobile-layout .study-nav{gap:6px}
+.mobile-layout #map-title{font-size:15px;flex:1;min-width:0;margin:0;word-break:keep-all}
+.mobile-layout #study-tools{display:flex}
+.mobile-layout #region-note{text-align:center;word-break:keep-all}
+@media(max-width:400px){
+ .mobile-layout .study-top h2{font-size:17px}
+ .mobile-layout #study .study-nav button{font-size:13px;padding:0 5px}
+ .mobile-layout #study #st-back{margin-right:92px}
+}
