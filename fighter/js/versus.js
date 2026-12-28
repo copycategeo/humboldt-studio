@@ -40,7 +40,7 @@ const versus=(()=>{
   box(0,0,1600,900,'#253958');
   box(0,0,1600,900,'#07132d66');
   box(0,0,1600,98,'#06142aea');box(0,96,1600,3,'#ffca50');
-  label(room+(data.fixed?'   ·   1P가 문제 난이도를 정합니다':'   ·   1P가 문제 난이도와 경기 방식을 정합니다'),800,51,36,'#ffdb6a',1450);
+  label(room+(data.levelFixed?'   ·   교실 설정   ·   '+['쉬움','보통','어려움','아주 어려움'][data.levels[0]]+'   ·   '+(data.goal===2?'3판 2선승제':'단판제'):data.fixed?'   ·   1P가 문제 난이도를 정합니다':'   ·   1P가 문제 난이도와 경기 방식을 정합니다'),800,51,36,'#ffdb6a',1450);
   const joined=data.heroes.length===2,ms=time*1000+data.now-data.arrived;
   for(let i=0;i<2;i++){
    const x=i?1190:410,id=data.heroes[i],ghost=id==null;
@@ -108,7 +108,7 @@ const versus=(()=>{
    const level=$('vs-level');
    level.hidden=player<0||!m.levels;
    level.value=String(m.levels?.[0]??1);
-   level.disabled=player!==0||!!m.ready[0];
+   level.disabled=!!m.levelFixed||player!==0||!!m.ready[0];
    $('vs-ready').disabled=m.heroes.length<2||m.levels?.[0]!==m.levels?.[1];
    const readyButton=$('vs-ready');
    readyButton.textContent=m.ready[player]?'준비 취소':'준비 완료';

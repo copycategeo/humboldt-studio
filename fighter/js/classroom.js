@@ -44,14 +44,52 @@ const classroom=(()=>{
    }catch{if(owner===saved)expiryTimer=setTimeout(schedule,15000)}
   },Math.max(500,(saved.unusedUntil||saved.expires)-Date.now()+500))
  }
+ let selectedMode='duel';
+ function rules(s){
+  const levels=s.levels??[s.level];
+  const name=s.mode==='duel'?'1P 난이도 선택':new Set(levels).size>1?'단계별 난이도':levelNames[levels[0]];
+  const match=s.mode==='cup'?s.size+'인 토너먼트 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][s.format]:'1대1 대전 · '+(s.goal===2?'3판 2선승제':'단판제');
+  return s.mode?match+' · '+name:'기존 교실'
+ }
+ const customLevels=new Map();
+ function renderLevels(){
+  const cup=selectedMode==='cup',fixed=el('cup-plan').value==='fixed';
+  el('cup-plan-label').hidden=!cup;
+  el('class-level-label').hidden=!cup||!fixed;
+  el('duel-explain').hidden=cup;
+  const list=el('stage-levels');
+  list.replaceChildren();list.hidden=!cup||fixed;
+  if(list.hidden)return;
+  const stages=GEO_CUP_RULES.stages(el('cup-size').valueAsNumber);
+  if(!stages.length){list.textContent='참가 인원을 2~64명으로 입력하세요.';return}
+  for(const stage of stages){
+   const label=document.createElement('label'),select=document.createElement('select');
+   label.textContent=stage.name;select.dataset.stage=stage.name;
+   select.setAttribute('aria-label',stage.name+' 난이도');
+   for(const option of el('class-level').options)select.add(new Option(option.text,option.value));
+   select.value=String(customLevels.get(stage.name)??stage.level);
+   select.onchange=()=>customLevels.set(stage.name,+select.value);
+   label.append(select);list.append(label)
+  }
+ }
+ el('cup-size').oninput=el('cup-plan').onchange=renderLevels;
+ function configure(mode){
+  selectedMode=mode;renderLevels();
+  el('cup-count-label').hidden=el('cup-goal-label').hidden=mode!=='cup';
+  el('duel-goal-label').hidden=mode!=='duel';
+  el('create-class').textContent=(mode==='cup'?'토너먼트':'1대1')+' 교실 만들기';
+  classMode('create')
+ }
  function classMode(mode){
-  for(const id of ['options','join','create'])el('class-'+id).hidden=id!==mode;
-  panel.querySelector('h2').textContent={options:'교실 대전',join:'교실 대전 · 방 입장',create:'교실 대전 · 방 만들기'}[mode];
+  for(const id of ['options','join','modes','create'])el('class-'+id).hidden=id!==mode;
+  panel.querySelector('h2').textContent={options:'교실 대전',join:'교실 대전 · 방 입장',modes:'대전 방식 선택',create:selectedMode==='cup'?'토너먼트 설정':'1대1 대전 설정'}[mode];
   status.textContent='';
   if(mode==='join')code.focus();
   if(mode==='create')el('capacity').focus()
  }
- el('choose-create').onclick=()=>classMode('create');
+ el('choose-create').onclick=()=>classMode('modes');
+ el('choose-duel').onclick=()=>configure('duel');
+ el('choose-cup').onclick=()=>configure('cup');
  el('choose-join').onclick=()=>classMode('join');
  function show(){
   leave();
@@ -67,7 +105,7 @@ const classroom=(()=>{
   refreshCount().catch(()=>{})
  }
  function displayCount(){
-  el('attendance').textContent='입장 '+(owner.count??0)+' / '+owner.limit+'명　·　토너먼트 '+owner.size+'명 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][owner.format||0]
+  el('attendance').textContent='입장 '+(owner.count??0)+' / '+owner.limit+'명　·　'+rules(owner)
  }
  async function refreshCount(){
   const saved=owner;if(!saved)return;
@@ -115,21 +153,25 @@ const classroom=(()=>{
   try{await fn();status.textContent=''}catch(e){status.textContent=e instanceof TypeError?'교실 서버 연결을 확인하세요.':e.message}
   finally{busy=false}
  }
- function join(){
+ function join(watch=false){
   if(!/^\d{6}$/.test(code.value)){status.textContent='교실 코드 6자리를 입력하세요.';return}
-  run(async()=>{current=await admit(code.value);panel.hidden=true;onEnter()})
+  run(async()=>{current=await admit(code.value);panel.hidden=true;onEnter(watch)})
  }
  el('create-class').onclick=()=>run(async()=>{
-  const limit=el('capacity').valueAsNumber,size=el('cup-size').valueAsNumber;
+  const mode=selectedMode,level=+el('class-level').value,limit=el('capacity').valueAsNumber,size=el('cup-size').valueAsNumber;
   if(!Number.isInteger(limit)||limit<2||limit>100)throw Error('교실 정원은 2~100명으로 입력하세요.');
-  if(!Number.isInteger(size)||size<2||size>Math.min(limit,64))throw Error('토너먼트 인원은 2~'+Math.min(limit,64)+'명으로 입력하세요.');
-  owner=await post('create',{limit,size,goal:+el('duel-goal').value,format:+el('cup-goal').value});remember();show()
+  if(mode==='cup'&&(!Number.isInteger(size)||size<2||size>Math.min(limit,64)))throw Error('토너먼트 인원은 2~'+Math.min(limit,64)+'명으로 입력하세요.');
+  const options=mode==='duel'?{goal:+el('duel-goal').value}:{size,format:+el('cup-goal').value};
+  if(mode==='cup'){
+   options.levels=GEO_CUP_RULES.stages(size).map(stage=>el('cup-plan').value==='fixed'?level:(customLevels.get(stage.name)??stage.level))
+  }
+  owner=await post('create',{mode,limit,...options});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{
   current=await admit(owner.code);
   delete owner.unusedUntil;remember();schedule();panel.hidden=true;onEnter()
  });
- el('join-class').onclick=join;
+ el('join-class').onclick=()=>join();el('watch-class').onclick=()=>join(true);
  el('view-class').onclick=()=>run(async()=>{
   await admit(owner.code,owner);current=owner;panel.hidden=true;onEnter(true)
  });
@@ -137,13 +179,13 @@ const classroom=(()=>{
   if(!confirm('교실을 닫으면 진행 중인 대전도 종료됩니다. 닫을까요?'))return;
   run(async()=>{if(owner.expires>Date.now())await post('end?class='+owner.code,{}, {'X-Owner':owner.owner});owner=current=null;remember();code.value='';show()})
  };
- el('class-back').onclick=()=>{if(!busy){if(!owner&&el('class-options').hidden)return classMode('options');panel.hidden=true;code.value='';el('remote').hidden=false;el('menu-local').focus()}};
+ el('class-back').onclick=()=>{if(!busy){if(!owner&&!el('class-create').hidden)return classMode('modes');if(!owner&&el('class-options').hidden)return classMode('options');panel.hidden=true;code.value='';el('remote').hidden=false;el('menu-local').focus()}};
  panel.onkeydown=e=>{
   if(e.key==='Escape')el('class-back').click();
   if(e.key==='Enter'&&e.target===code)join();
 
  };
- return {show,get session(){return current},watchRooms,
+ return {show,rules,get session(){return current},watchRooms,
  init(fn){
   onEnter=fn;
  }}

@@ -30,7 +30,6 @@
 #lobby.duel .net-panel :is(button,input,select){border:2px solid #387db6;border-radius:7px;background:#09284e;color:white}
 #lobby.duel .net-panel button{height:100%;background:linear-gradient(#207dc5,#114688);box-shadow:inset 0 2px #a2edff66,0 4px #03285c;border-color:#45b6ef}
 #lobby.duel #room-pages button{height:40px}
-#lobby.duel :is(#make-room,#join){background:linear-gradient(#ffe680,#fca529);color:#432409;border-color:#ffda6c}
 #lobby.duel #fast-room{background:linear-gradient(#c8f66c,#70c831);color:#163b24;border-color:#b7ea69}
 #lobby.duel #room-tools [aria-pressed=true]{background:#072d5c;color:#7de5ff}
 #lobby.duel .net-panel #rooms{grid-area:rooms;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,1fr);gap:14px;padding:16px;background:#052c5f;border-radius:12px;max-height:none;overflow:visible;align-items:stretch}
@@ -125,7 +124,6 @@
 .mobile-layout #cup-grid.waiting-list .player-slot{font-size:13px;padding:5px;gap:4px}
 #rooms .room-buttons{grid-area:1/4/3/5;display:grid;grid-template-rows:repeat(2,minmax(0,1fr));align-self:stretch;gap:7px}
 #lobby.duel #rooms .room-buttons button{height:100%;min-height:0;padding:0;font-size:20px;line-height:1}
-#lobby.duel #rooms [data-role=join]{background:linear-gradient(#ffe680,#fca529);color:#432409;border-color:#ffda6c}
 #lobby.duel #rooms .room-buttons button:disabled{background:#296083;color:#b4d6e9;border-color:#649ab7;box-shadow:none;opacity:.72;cursor:default}
 .mobile-layout #lobby.duel #rooms .room-buttons{gap:4px}
 .mobile-layout #lobby.duel #rooms .room-buttons button{font-size:13px;border-width:1px;box-shadow:none}
@@ -141,7 +139,7 @@
 .rank-line[data-place="2"] span:first-child{color:#cce2ff}
 .rank-line[data-place="3"] span:first-child{color:#ffa86d}
 .rank-line.mine{color:#73ffeb}
-#lobby.duel #rank-open{height:auto;flex:none;background:linear-gradient(#ffe586,#ffc346);color:#162344;padding:10px 18px;border-radius:6px;font-size:19px;border:0}
+#lobby.duel #rank-open{height:auto;flex:none;background:#194985;color:white;padding:10px 18px;border-radius:6px;font-size:19px;border:0}
 #rank-dialog{width:min(710px,96vw);max-height:94dvh;margin:auto;border-radius:16px;border:3px solid #5bc5f3;background:linear-gradient(135deg,#104778,#071d40);padding:30px 36px;box-shadow:0 10px 0 #020b19,inset 0 0 0 5px #082447}
 #rank-dialog[open]{display:flex;flex-direction:column}
 #rank-dialog::backdrop{background:#010c21cc}

@@ -74,7 +74,7 @@ select {
 button:hover,
 select:hover,
 button:focus-visible {
-  border-color: #ffda55;
+  border-color: #75e5ee;
 }
 button svg {
   vertical-align: middle;
@@ -140,7 +140,7 @@ form .row {
   padding: 6px;
 }
 form .row:focus-within {
-  border-color: #ffda55;
+  border-color: #75e5ee;
 }
 input {
   width: 320px;
@@ -154,8 +154,8 @@ input::placeholder {
 }
 form button,
 #go {
-  background: #ffda55;
-  color: #141c29;
+  background: #194985;
+  color: white;
   font-weight: 900;
 }
 #hint {
@@ -386,8 +386,6 @@ aside button {
 .title-menu,.title-help {position:absolute;left:50%;top:407px;transform:translateX(-50%);width:420px;display:flex;flex-direction:column;gap:17px;z-index:5;}
 .menu-choice {width:100%;height:78px;display:flex;align-items:center;justify-content:center;position:relative;border-radius:0;border:2px solid #6577a6;background:#141d36;color:#f5f3e9;font-size:30px;font-weight:800;box-shadow:5px 5px 0 #070b1b;}
 .menu-choice span {position:absolute;right:25px;font-size:19px;color:#a9b9d8;}
-.menu-choice.primary {background:#ffcf54;border-color:#ffedab;color:#181c31;box-shadow:5px 5px 0 #9a6630;}
-.menu-choice.primary span {color:#181c31;}
 .menu-choice:hover,.menu-choice:focus-visible {border-color:#75e5ee;outline:2px solid #75e5ee;outline-offset:3px;}
 .menu-choice:active {transform:translateY(3px);box-shadow:2px 2px 0 #070b1b;}
 #menu-status {min-height:26px;text-align:center;font-size:18px;color:#ffdc89;font-weight:600;}
@@ -566,7 +564,7 @@ html { overflow:hidden; background:#060911; }
 
 
 /* Keep the fighters visible after a match, including portrait layouts. */
-#stage.finished #banner {bottom:3%; background:#ffda55; color:#141c29; border:2px solid #241827; font-weight:900; padding:9px 28px;}
+#stage.finished #banner {bottom:3%; background:#194985; color:white; border:2px solid #241827; font-weight:900; padding:9px 28px;}
 #stage.finished #call {top:19%;color:#ffdd7e;letter-spacing:1px;}
 #stage.finished #location {display:none;}
 /* V056. One stage for the portrait, geographic profile and full-body lineup. */
@@ -596,16 +594,15 @@ html { overflow:hidden; background:#060911; }
 .roster-card img{position:absolute;pointer-events:none;bottom:4%;left:-7%;width:114%;height:83%;object-fit:contain;object-position:center bottom;filter:brightness(.79) drop-shadow(0 4px 3px #060711);transition:transform .14s,filter .14s;transform-origin:50% 100%}
 .roster-card:before{content:"";position:absolute;inset:90% -8% 0;background:radial-gradient(ellipse,#060810 20%,transparent 69%)}
 .roster-card:after{content:"";position:absolute;inset:auto 7% 2%;height:3px;background:transparent}
-.roster-card[aria-pressed=true]{z-index:3;background:radial-gradient(ellipse at 50% 100%,#ffd35a8a 0%,transparent 66%)}
-.roster-card[aria-pressed=true] img{transform:scale(1.10);filter:drop-shadow(1.6px 0 #ffe57c) drop-shadow(-1.6px 0 #ffe57c) drop-shadow(0 0 7px #ffa425ad)}
-.roster-card[aria-pressed=true]:after,.roster-card:focus-visible:after{background:var(--gold);box-shadow:0 0 9px #f99d1e}
-.choice-mark{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:99%;background:var(--gold);font:italic 700 min(2.4cqw,4.6cqh)/1 teko,sans-serif;padding:.3cqh .75cqw 0;color:#0c1220;box-shadow:0 .28cqh #a65e28,0 .4cqh .7cqh #0008}
-.choice-mark:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:.62cqw solid transparent;border-top-color:var(--gold)}
+.roster-card[aria-pressed=true]{z-index:3;background:radial-gradient(ellipse at 50% 100%,#63cdf28a 0%,transparent 66%)}
+.roster-card[aria-pressed=true] img{transform:scale(1.10);filter:drop-shadow(1.6px 0 #75e5ee) drop-shadow(-1.6px 0 #75e5ee) drop-shadow(0 0 7px #46c2f4ad)}
+.roster-card[aria-pressed=true]:after,.roster-card:focus-visible:after{background:#75e5ee;box-shadow:0 0 9px #39aadc}
+.choice-mark{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:99%;background:#75e5ee;font:italic 700 min(2.4cqw,4.6cqh)/1 teko,sans-serif;padding:.3cqh .75cqw 0;color:#0c1220;box-shadow:0 .28cqh #29659a,0 .4cqh .7cqh #0008}
+.choice-mark:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:.62cqw solid transparent;border-top-color:#75e5ee}
 .roster-card[aria-pressed=true] .choice-mark{display:block}
 @media(hover:hover){.roster-card:not([aria-pressed=true]):hover img{transform:translateY(-3%);filter:brightness(1.1) drop-shadow(0 3px 4px #000)}}
 .roster-actions{z-index:5;grid-row:4;display:flex;align-items:center;justify-content:center;gap:1.7cqw}
 .roster-actions button{height:6.65cqh;min-width:15.5cqw;font-size:min(1.6cqw,3.15cqh);font-weight:900;padding:0 2cqw;border-radius:0;color:#ecf1f7;background:#131d30;border:2px solid #778299;box-shadow:0 4px #030713;transform:skewX(-7deg)}
-.roster-actions .primary{color:#0b111e;background:var(--gold);border-color:#ffe983;box-shadow:0 4px #925023}
 .roster-actions button:is(:focus-visible,:hover){outline:2px solid white;outline-offset:3px;filter:brightness(1.12)}
 .mobile-layout.wide-layout .roster-actions button{height:8cqh;min-width:20cqw;font-size:min(2.6cqw,4.1cqh)}
 .mobile-layout.wide-layout #bio-text{font-size:min(2.05cqw,3.88cqh);line-height:1.4}
@@ -626,7 +623,6 @@ html { overflow:hidden; background:#060911; }
 .mobile-layout:not(.wide-layout) .roster-actions button{min-width:35cqw;font-size:min(4.2cqw,3.7cqh)}
 .mobile-layout:not(.wide-layout) .roster-actions{gap:4cqw}
 #ai-heading{grid-column:1/-1;color:#ffdd7c;font:bold 32px/1.45 "Malgun Gothic",sans-serif;text-align:center}
-#ai-choice .menu-choice:hover{background:#ffcf54;color:#151c35;border-color:#fff0b8;box-shadow:4px 4px 0 #92602b}
 #ai-back{color:#bbd4ee}
 .mobile-layout #ai-heading{font-size:19px}
 #net-side[hidden]{display:none}

@@ -6,7 +6,6 @@
 .net-panel :focus-visible,.net-panel button:hover{border-color:#ffd853}
 .net-panel button:disabled{opacity:.5}
 #room-code{text-transform:uppercase;color:#ffdb71;letter-spacing:3px}
-#host{background:#ffd259;color:#141d36}
 #net-message{margin:0;min-height:2.7em;font-size:.9em;color:#ffe197;white-space:pre-line}
 .mobile-layout .net-panel{padding:16px;gap:9px;font-size:16px}
 .mobile-layout .net-panel :is(button,input,select){height:40px}
@@ -30,7 +29,6 @@
 .remote-options button{width:100%;font-size:30px;height:86px;display:flex;align-items:center;justify-content:center;gap:15px}
 .remote-options svg{width:37px;height:37px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
 .remote-options p{margin:0;padding:22px 25px;text-align:left;line-height:1.63;font-size:22px;word-break:keep-all;color:#dce7ff}
-.remote-box button:is(:hover,:focus){background:#ffd159;border-color:#ffecaa;color:#111d38}
 #remote-status{color:#ffda80;margin:24px 0;word-break:keep-all}
 #remote-back{min-width:200px}
 #lan-address{color:#9ae3ff;overflow-wrap:anywhere}
@@ -50,7 +48,6 @@
 #lobby.lan #host,#lobby.lan label:has(#room-code){display:none}
 #lobby.lan #net-message{min-height:1.45em}
 #lobby.lan #join,#lobby.lan #watch{height:49px}
-#lobby.lan #join{background:#ffd159;color:#111c34}
 #cup-board{background:linear-gradient(#1c2a50,#080e22);display:flex;flex-direction:column;padding:25px;gap:14px;align-items:stretch}
 .cup-head{display:flex;align-items:center;justify-content:space-between}
 .cup-head h2{margin:0;color:#ffd259}
@@ -101,7 +98,6 @@
 #class-forms input{font:inherit;flex:1;min-width:0;border:1px solid #7094bd;background:#081733;color:white;padding:10px}
 #class-forms button{min-width:32%}
 #class-panel button{padding:0 18px;color:white}
-#class-panel button:hover,#class-panel #join-class{background:#ffcf59;color:#142442}
 #share-code{font:bold 68px/1.1 monospace;letter-spacing:.12em;color:#ffdf70}
 #class-note{min-height:1.5em;margin:10px 0;color:#ffdb88}
 #class-panel p{margin:10px 0;word-break:keep-all}
@@ -109,7 +105,6 @@
 .mobile-layout #share-code{font-size:36px}
 .mobile-layout #class-forms{gap:6px}
 #class-forms small{font:500 clamp(14px,1.1em,20px)/1.55 "Malgun Gothic",sans-serif;word-break:keep-all;color:#c3d4ed}
-#class-forms #create-class{width:100%;margin-top:8px;border-color:#ffd070;color:#ffdc83}
-#class-forms #create-class:hover,#class-panel #play-class{background:#ffcf59;color:#142442}
+#class-forms #create-class{width:100%;margin-top:8px;border-color:#6c98c9;color:#edf7ff}
 #class-share button{margin:3px 0}
 .mobile-layout #class-forms small{font-size:13px}

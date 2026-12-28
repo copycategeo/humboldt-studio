@@ -2,6 +2,7 @@ import {visits} from './visits.mjs';
 export {PlayCounts} from './visits.mjs';
 export {PublicPlay} from './public.mjs';
 import {Room,params,compact,standings} from './room.mjs';
+import '../data/cup-rules.js';
 import {Cup} from './cup.mjs';
 import {randomInt} from 'node:crypto';
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -47,16 +48,20 @@ export default {
    const data=await req.json().catch(()=>null);
    {
     if(!data||typeof data!=='object'||Array.isArray(data))return fail(400);
-    const {limit=30,size=10,goal=1,format=0}=data;
+    const {mode,limit=30}=data;
+    if(!['duel','cup'].includes(mode))return fail(400);
+    const size=mode==='cup'?data.size:2,goal=mode==='duel'?data.goal:1,format=mode==='cup'?data.format:0;
     if(![1,2].includes(goal)||![0,1,2].includes(format))return fail(400);
     if(!Number.isInteger(limit)||limit<2||limit>100||!Number.isInteger(size)||size<2||size>Math.min(limit,64))return fail(400);
+    const levels=mode==='duel'?null:(data.levels??Array(Math.ceil(Math.log2(size))).fill(data.level));
+    if(mode==='cup'&&!GEO_CUP_RULES.valid(size,levels))return fail(400);
     const ip=req.headers.get('CF-Connecting-IP')||'local';
     const guard=env.CREATION_LIMIT;
     const allowed=await guard.get(guard.idFromName(ip)).fetch('https://limit/create');
     if(!allowed.ok)return allowed;
     for(let i=0;i<8;i++){
      const code=String(randomInt(100000,1000000));
-     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format);
+     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format+'&mode='+mode+'&levels='+(levels||[]).join(''));
      if(r.status!==409)return r
     }
     return fail(503)
@@ -76,7 +81,7 @@ export class Channel{
   this.seats=new Map();
   ctx.blockConcurrencyWhile(async()=>{
    this.session=await this.db.get('class');
-   if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format)}
+   if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format,this.session.levels??this.session.level)}
    if(this.session)for(const c of ctx.getWebSockets()){
     const a=c.deserializeAttachment();
     if(c.readyState!==1||!a||a.epoch!==this.session.expires){c.close(4010,'expired');continue}
@@ -121,7 +126,7 @@ export class Channel{
   const existing=this.listeners.get(c);
   if(existing){
    if(data!=='rooms'&&data!=='away')return;
-   existing.listening=data==='rooms';this.remember(existing);
+   existing.listening=data==='rooms'&&s.mode!=='cup';this.remember(existing);
    if(existing.listening)this.pushRooms(existing);
    return
   }
@@ -138,7 +143,7 @@ export class Channel{
    delete s.unusedUntil;
    await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
   }
-  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
+  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,mode:s.mode,levels:s.levels,level:s.level,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
  }
  webSocketClose(c){
   clearTimeout(this.pending.get(c));this.pending.delete(c);this.connections.delete(c);
@@ -169,8 +174,11 @@ export class Channel{
    if(this.session)return fail(409);
    const size=Number(url.searchParams.get('size')),limit=Number(url.searchParams.get('limit'));
    const goal=Number(url.searchParams.get('goal')),format=Number(url.searchParams.get('format'));
-   this.cup=new Cup(size,format);
-   const session=this.session={goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
+   const mode=url.searchParams.get('mode'),levels=mode==='cup'?Array.from(url.searchParams.get('levels')||'',Number):null;
+   if(!['duel','cup'].includes(mode))return fail(400);
+   if(mode==='cup'&&!GEO_CUP_RULES.valid(size,levels))return fail(400);
+   this.cup=new Cup(size,format,levels??1);
+   const session=this.session={mode,levels,goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
    await Promise.all([this.db.put('class',session),this.db.setAlarm(session.unusedUntil)]);
    return reply(session)
   }
@@ -184,17 +192,19 @@ export class Channel{
   }
   if(path==='/duel/status'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
-   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
+   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,mode:s.mode,levels:s.levels,level:s.level,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
   }
   if(path==='/duel/end'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
    await this.end();return reply({ok:true})
   }
   if(path==='/duel/rooms'&&req.method==='POST'){
+   if(s.mode==='cup')return fail(403);
    const token=req.headers.get('X-Class');if(token!==s.ticket&&!this.seats.has(token))return fail(403);
    return reply(this.snapshot())
   }
   const a=params(req.url);
+  if(s.mode&&a&&((s.mode==='cup')!==(a.code==='TOUR00')))return fail(403);
   if(!a||!/^LAN0(0[1-9]|[1-4]\d|50)$|^TOUR00$/.test(a.code)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
   const [client,c]=Object.values(new WebSocketPair());
   c.accept();this.connections.add(c);

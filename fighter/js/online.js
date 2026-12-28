@@ -82,7 +82,28 @@ const net=(()=>{
  hero.value=0;
  let cup=false,room=1,counts=[],gameId=null,viewing=false;
  const rooms=$('rooms'),board=$('cup-board');
+ function leaveClass(){
+  version++;enabled=false;classroom.watchRooms(null);stop();clearCard();
+  $('lobby').hidden=board.hidden=$('lan-menu').hidden=true;
+  classroom.show()
+ }
+ function enterClass(watch){
+  viewer=!!watch;publicMode=false;
+  const s=classroom.session;
+  if(!s.mode)return lanMenu(); // Classes created before V116.
+  cup=s.mode==='cup';lastBoard=null;boardPage=0;
+  function proceed(id){
+   if(id===null)return leaveClass();
+   fighterIDs[0]=id;
+   open(true);
+   if(cup)connect(viewer?'watch':'join')
+  }
+  if(viewer)return proceed(fighterIDs[0]);
+  openRoster(false,proceed);
+  $('roster-confirm').textContent=cup?'토너먼트 참가':'대기실 입장'
+ }
  function lanMenu(){
+  if(classroom.session?.mode)return leaveClass();
   version++;stop();classroom.watchRooms(null);enabled=false;
   $('remote').hidden=true;$('lobby').hidden=true;$('lan-menu').hidden=false;
   const size=classroom.session.size||10,byes=2**Math.ceil(Math.log2(size))-size;
@@ -182,7 +203,11 @@ const net=(()=>{
  for(const dir of [-1,1])$(dir<0?'cup-prev':'cup-next').onclick=()=>{boardPage+=dir;boardState(lastBoard)};
  function boardState(m){
   const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
-  const title=i=>{const n=2**(total-i);return n===2?'결승':n===4?'준결승':!i&&n>size?'예선':n+'강'};
+  const stages=m.stages||GEO_CUP_RULES.stages(size,classroom.session.format).map(s=>({...s,level:classroom.session.level??1}));
+  const title=i=>stages[i].name;
+  const summary=s=>[s.name,levelNames[s.level],(s.level+1)*30+'개국',s.goal===2?'3판 2선승제':'단판제'].join('  |  ');
+  const current=Math.max(stage,0);
+  $('cup-rules').textContent=(stage<0?'첫 경기　':'')+summary(stages[current]);
   if(lastBoard?.rounds.length!==m.rounds.length||lastBoard.size!==size)boardPage=0;
   lastBoard=m;
   const big=stage>=0&&m.rounds[stage].length>8;
@@ -221,7 +246,7 @@ const net=(()=>{
   for(let i=start;i<total;i++){
    const col=document.createElement('div'),head=document.createElement('h3'),slots=2**(total-i-1);
    col.className='cup-col';col.style.gridTemplateRows='36px repeat('+slots+',minmax(76px,1fr))';
-   head.textContent=title(i);col.append(head);grid.append(col);
+   head.textContent=title(i)+' · '+levelNames[stages[i].level];head.title=summary(stages[i]);col.append(head);grid.append(col);
    for(let j=0;j<slots;j++){
     const g=m.rounds[i]?.[j];
     if(g){card(g,col);continue}
@@ -239,7 +264,7 @@ const net=(()=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
  };
  $('vs-level').onchange=e=>{
-  if(staging&&seat===0&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
+  if(staging&&seat===0&&!staging.levelFixed&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
  };
  $('vs-ready').onclick=()=>{
   if(staging&&$('vs-ready').dataset.retry==='yes'&&!staging.ready[seat])return stageView();
@@ -429,14 +454,14 @@ const net=(()=>{
   }
   if(local){
    $('card-name').textContent=viewer?'관전자':playerName(classroom.session?.serial);
-   $('card-class').textContent=viewer?'관전할 방을 선택하세요.':'교실 대전';
+   $('card-class').textContent=classroom.session?.mode?'1P 난이도 선택 · '+(classroom.session.goal===2?'3판 2선승제':'단판제'):(viewer?'관전할 방을 선택하세요.':'교실 대전');
   }
   $('net-title').textContent=local?(cup?(classroom.session?.size||10)+'인 토너먼트':'1대1 대기실'):'온라인 대전';
   $('net-id').textContent=local?(viewer?'관전 모드':cup?$('card-class').textContent+'　'+$('card-name').textContent:'교실 '+classroom.session.code):'한국 시간 기준 당일 접속 순서로 번호를 부여합니다.';
   msg.textContent='접속 확인 중…';
   if(!classroom.session||Date.now()>=classroom.session.expires){msg.textContent='교실이 만료되었습니다.';return}
   enabled=true;busy(false);
-  msg.textContent=cup?classroom.session.size+'명 자동 추첨 · 관전자는 참가 인원에서 제외됩니다.':'';
+  msg.textContent=cup?classroom.rules(classroom.session):'';
   if(!cup)watchRooms(v)
  }
  function remoteMenu(){
@@ -450,7 +475,7 @@ const net=(()=>{
   if(location.protocol==='file:'){$('remote-status').textContent='온라인 대전은 배포된 게임 주소에서 이용하세요.';return}
   clearCard();viewer=false;cup=false;publicMode=true;open(true)
  };
- classroom.init(view=>{viewer=!!view;lanMenu()});
+ classroom.init(enterClass);
  $('remote-back').onclick=()=>{version++;$('remote').hidden=true;$('title-menu').hidden=false;$('menu-remote').focus()};
  $('remote').onkeydown=e=>{
   if(e.key==='Escape')$('remote-back').click();

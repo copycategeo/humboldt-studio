@@ -36,7 +36,7 @@ export class Room {
   if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
  staging(single){
-  const msg={staging:true,goal:this.goal,fixed:this.fixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
+  const msg={staging:true,goal:this.goal,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
   if(single)this.send(single,msg);else this.broadcast(msg)
  }
  join(c,role,hero,label,onWin){
@@ -61,7 +61,7 @@ export class Room {
    if(!this.s){
     if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
      if(this.goal!==m.goal){this.goal=m.goal;this.ready.clear();this.staging()}
-    }else if(Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&seat===0&&!this.ready.has(0)){
+    }else if(!this.levelFixed&&Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&seat===0&&!this.ready.has(0)){
      if(this.levels[seat]!==m.level){
       this.levels.fill(m.level);this.ready.clear();this.staging()
      }

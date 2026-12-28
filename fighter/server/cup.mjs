@@ -1,8 +1,9 @@
+import '../data/cup-rules.js';
 import {Room} from './room.mjs';
 import {randomInt} from 'node:crypto';
 const send=(p,m)=>{if(p.c.readyState===1)p.c.send(JSON.stringify(m))};
 export class Cup{
- constructor(size=10,format=0){this.format=format;this.size=size;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
+ constructor(size=10,format=0,level=1){this.stages=GEO_CUP_RULES.stages(size,format).map((stage,i)=>({...stage,level:Array.isArray(level)?level[i]:level}));this.format=format;this.size=size;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
  join(c,role,hero,label){
   const watch=role==='watch';
   if(!watch&&(this.rounds.length||this.entrants.some(p=>p.label===label)))return c.close(4005);
@@ -39,7 +40,7 @@ export class Cup{
  detach(p){if(p.view){p.view.room.clients.delete(p.c);p.view=null;send(p,{returnBoard:true})}}
  board(){
   const rounds=this.rounds.map(games=>games.map(g=>({id:g.id,names:g.pair.map(p=>p?.label||'기권'),winner:g.winner?.label||'',status:g.status})));
-  const data={bracket:true,size:this.size,lineup:this.entrants.map(p=>p.hero),players:this.entrants.map(p=>p.label),rounds,done:this.done};
+  const data={bracket:true,stages:this.stages,size:this.size,lineup:this.entrants.map(p=>p.hero),players:this.entrants.map(p=>p.label),rounds,done:this.done};
   for(const p of this.members)send(p,{...data,me:p.watch?'':p.label,playing:!!p.game})
  }
  stage(pairs){
@@ -49,7 +50,7 @@ export class Cup{
   for(const g of this.current){
    const live=g.pair.filter(p=>this.members.has(p));
    if(live.length<2){g.settled=true;g.winner=live[0];g.status=g.pair.length===1&&live.length?'부전승':'기권';continue}
-   const r=g.room=new Room();r.players=g.pair;r.goal=this.format||(pairs.length<=2?2:1);r.fixed=true;
+   const r=g.room=new Room();r.players=g.pair;r.levels.fill(this.stages[prior].level);r.goal=this.stages[prior].goal;r.fixed=true;
    g.pair.forEach((p,i)=>{
     this.detach(p);p.game=g;r.clients.add(p.c);send(p,{seat:i,label:p.label,game:g.id})
    });
