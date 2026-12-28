@@ -2381,7 +2381,7 @@ button.studioHome62 svg{width:1.05em;height:1.05em}
 <div aria-label="진행 페이지" class="hud-group progress-bottom"><div class="progress-title">진행</div><div class="progress-fraction"><span class="progress-current" id="pageNum">1</span><span aria-hidden="true" class="progress-number-line">/</span><span class="progress-total" id="pageTotal">26</span></div><div class="progress-word">page</div></div><button id="next" type="button" class="small-btn unified-nav next">다음으로 ▸</button>
 </div>
 <section aria-label="수사관 등록" class="screen active" id="page1"><button type="button" class="studioHome62" title="홈볼트 스튜디오 홈으로 돌아가기" aria-label="홈으로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M3 10 12 2 21 10V21H15V14H9V21H3Z"/></svg>홈으로 돌아가기</button>
-<div class="releaseMark"><b>버전109</b><span id="circuitEdition">드론 회로</span></div>
+<div class="releaseMark"><b>버전109</b></div>
 <div class="paper register"><div aria-hidden="true" class="clip"></div><h1 class="brand">도시 환경 수사국</h1><div class="eng">사라지지 않는 열기 편</div><div class="line"></div>
 <form id="agentForm" novalidate=""><div class="form-grid"><label for="grade">학년</label><select id="grade"><option value="">학년 선택</option><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option></select><span class="plain-label">반 · 번호</span><div class="fields"><input aria-label="반" id="classNum" inputmode="numeric" maxlength="2" placeholder="반"/><input aria-label="번호" id="studentNum" inputmode="numeric" maxlength="2" placeholder="번호"/></div><label for="studentName">이름</label><input autocomplete="off" id="studentName" maxlength="30" placeholder="이름 입력"/></div><p class="bureau-privacy-note">입력한 학년·반·번호·이름은 이용자의 기기에서 처리되며 개발자에게 전송되지 않습니다.<br><button type="button" id="bureauPrivacyOpen">개인정보 처리방침</button></p><p aria-live="assertive" class="error" id="formError" role="alert"></p><div class="actions"><button class="small-btn" id="resume" hidden type="button">이어서 수사</button><button class="main-button" type="submit">수사관 등록 <span aria-hidden="true">▸</span></button><span aria-hidden="true" class="stamp">CLASSIFIED<br/>PERSONNEL</span></div></form></div>
 </section>
@@ -2692,8 +2692,6 @@ function typeStory(parts,delay=29,after){
 }
 function register(){
  const a=s.agent;
- const form=Number.isInteger(restored?.wiring?.form)&&wireBoard.layout(restored.wiring)?restored.wiring.form:0;
- $('#circuitEdition').textContent='드론 회로 '+wireBoard.layout({form}).cells.length+'칸';
  ['grade','classNum','studentNum','studentName'].forEach((key,i)=>{
   const el=$('#'+key);el.value=[a.grade,a.cls,a.no,a.name][i]||'';
   el.oninput=()=>{if(i===1||i===2)el.value=el.value.replace(/\D/g,'');$('#formError').textContent=''}
