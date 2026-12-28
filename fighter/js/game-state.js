@@ -153,7 +153,7 @@ const say = (s) => ($("call").textContent = s),
     if (touchInput() && !interactive && document.activeElement !== entry) return;
     try { entry.focus({ preventScroll: true }); } catch { entry.focus(); }
   },
-  normal = "상대의 공격이 닿기 전에 맞히면 자동 방어!";
+  normal = "일반 공격이 닿기 전에 맞히면 자동 방어!";
 function setNumericText(id,value){
  const el=$(id),text=String(value);
  if(el.textContent!==text)el.textContent=text
@@ -222,7 +222,7 @@ function strike(i, at) {
   special = energy[i] >= 100;
   state = "wind";
   say("");
-  hint(i ? "지금 맞히면 방어!" : "");
+  hint(special ? "필살기 발동! 방어 불가" : i ? "지금 맞히면 방어!" : "");
   if (!i) correct++;
   $("timebar").style.background = i ? "#ff806a" : "#53daff";
 }
@@ -265,7 +265,7 @@ function resolve() {
   let name = cur[1].split("/")[0];
   revealAnswer(name,blocked?(who?"방어 성공":"상대 방어"):"");
   clearQuestionInput();
-  if (who < 0 || (who == 1 && !blocked)) miss.push(name);
+  if (who < 0 || (who == 1 && !special && !blocked)) miss.push(name);
   if (who < 0) {
     say("시간 초과");
     return;
@@ -344,7 +344,7 @@ function tick() {
   if (state === 'wind') {
     const deadline=first+move.time;
     if (!swung && t>=deadline-.145) swung=true;
-    if (!who && !blocked && age>=bot && round+bot<deadline) guard(round+bot);
+    if (!special && !who && !blocked && age>=bot && round+bot<deadline) guard(round+bot);
     if (t>=deadline) {
       decisive=wouldDecide();
       if (special) startSpecial();
@@ -405,7 +405,7 @@ function submit() {
   tick();
   if (
     !v ||
-    !(state == "ask" || (state == "wind" && who == 1 && !blocked))
+    !(state == "ask" || (state == "wind" && who == 1 && !special && !blocked))
   )
     return;
   clearQuestionInput();

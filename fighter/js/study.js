@@ -15,7 +15,21 @@
  // Reproject the original anchors and outlines together, without resampling a bitmap.
  function detailOf(index){
   const [,lon,lat,k,r,,all]=studyRegions[area];
-  const [name,first,last]=studyGroups[area][index],rows=all.slice(first,last+1);
+  const [name,ids,bounds]=index<0
+   ? [studyRegions[area][0],null,studyMobileBounds[area]]
+   : studyGroups[area][index];
+  const rows=ids?all.filter(row=>ids.includes(row[0])):all;
+  if(bounds){
+   // Fit geographic extents instead of magnifying the gap between label anchors.
+   const [west,south,east,north]=bounds;
+   const cx=(west+east)/2,cy=(south+north)/2;
+   const scale=Math.min((W-56)/((east-west)*r),(H-36)/(north-south));
+   const font=rows.length>32?19:rows.length>15?23:rows.length>9?25:27;
+   return [name,cx,cy,scale,r,font,rows.map(([id,n,x,y])=>[
+    id,n,W/2+((x-750)/k+(lon-cx)*r)*scale,H/2+((y-330)/k+cy-lat)*scale
+   ])]
+  }
+  // Retain the original framing of the four North American views.
   const xs=rows.map(t=>t[2]),ys=rows.map(t=>t[3]);
   const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
   const mx=(left+right)/2,my=(top+bottom)/2;
@@ -84,7 +98,7 @@
   g.restore();
   g.textAlign='center';g.textBaseline='middle';g.font='bold '+fs+'px "Malgun Gothic",sans-serif';
   targets=rows.map(([id,name,u,v,x,y])=>({id,name,u,v,x,y,w:g.measureText(name).width+(world?38:14),h:fs+(world?22:10)}));
-  if(part>=0)placeLabels(targets);
+  if(detailMap)placeLabels(targets);
   function line({u,v,x,y,id}){
    const active=chosen===id;
    g.beginPath();g.moveTo(u,v);g.lineTo(x,y);
@@ -104,7 +118,8 @@
   if(root.hidden)return;
   const ratio=box.clientWidth/Math.max(1,box.clientHeight);
   W=1500;H=660;
-  if(part>=0){
+  detailMap=null;
+  if(part>=0 || (mobileLayout && studyMobileBounds[area])){
    if(mobileLayout&&ratio<1.16){W=710;H=Math.max(740,Math.min(1280,Math.round(W/ratio)))}
    if(mobileLayout&&ratio>2.4)W=Math.min(2020,Math.round(H*ratio));
    detailMap=detailOf(part)
@@ -113,7 +128,7 @@
   const point=focus?targets.find(t=>t.id===chosen):null;
   const cx=point?point.u/W:reset ? .5:(box.scrollLeft+box.clientWidth/2)/box.scrollWidth;
   const cy=point?point.v/H:reset ? .5:(box.scrollTop+box.clientHeight/2)/box.scrollHeight;
-  const width=Math.max(mobileLayout?(area<0?780:part<0?1050:W*.35):0,Math.min(box.clientWidth,box.clientHeight*W/H));
+  const width=Math.max(mobileLayout?(area<0?780:!detailMap?1050:area===5?W*.35:0):0,Math.min(box.clientWidth,box.clientHeight*W/H));
   const pixels=Math.round(width*steps[level]);
   canvas.style.width=pixels+'px';
   // Limit the drawing buffer on small devices and render anew at higher zoom.
@@ -128,14 +143,14 @@
  }
  function info(){
   const row=targets.find(t=>t.id===chosen);
-  $('detail').hidden=area<0||part>=0||!row;
+  $('detail').hidden=area<0||part>=0||!row||sub.hidden;
   $('parent-area').hidden=part<0;
   if(area<0){note.textContent='지도에서 권역을 선택하세요.';return}
-  note.textContent=row?row.name+'  ·  '+data()[0]:part>=0?'나라 이름이나 위치를 누르면 강조됩니다.':'위에서 세부 권역을 고르거나 나라를 눌러 보세요.';
+  note.textContent=row?row.name+'  ·  '+data()[0]:part>=0||sub.hidden?'나라 이름이나 위치를 누르면 강조됩니다.':'위에서 세부 권역을 고르거나 나라를 눌러 보세요.';
  }
  function open(i,j=-1,id=null){
   area=i;part=j;level=0;chosen=id;select.value=i;
-  sub.hidden=i<0;$('whole').hidden=i<0;
+  sub.hidden=i<0||!studyGroups[i].length;$('whole').hidden=i<0;
   sub.replaceChildren(new Option('세부 권역 선택',-1));
   if(i>=0)studyGroups[i].forEach(([name],n)=>sub.add(new Option(name,n)));
   sub.value=j;detailMap=null;
@@ -147,8 +162,7 @@
  }
  function detail(){
   if(area<0||part>=0||chosen===null)return;
-  const n=studyRegions[area][6].findIndex(t=>t[0]===chosen);
-  const index=studyGroups[area].findIndex(([,a,b])=>a<=n&&n<=b);
+  const index=studyGroups[area].findIndex(([,ids])=>ids.includes(chosen));
   if(index>=0)open(area,index,chosen)
  }
  select.onchange=()=>open(+select.value);
@@ -188,7 +202,7 @@
    ctx.restore()
   }
   if(area<0){if(id!=null)open(id);return}
-  if(id!=null&&chosen===id&&part<0)return detail();
+  if(id!=null&&chosen===id&&part<0&&!sub.hidden)return detail();
   chosen=id!=null&&id!==chosen?id:null;draw();info()
  };
  new ResizeObserver(()=>fit()).observe(box);

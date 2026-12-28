@@ -626,7 +626,7 @@ html { overflow:hidden; background:#060911; }
 .mobile-layout:not(.wide-layout) .roster-actions button{min-width:35cqw;font-size:min(4.2cqw,3.7cqh)}
 .mobile-layout:not(.wide-layout) .roster-actions{gap:4cqw}
 #ai-heading{grid-column:1/-1;color:#ffdd7c;font:bold 32px/1.45 "Malgun Gothic",sans-serif;text-align:center}
-#ai-choice .menu-choice:focus,#ai-choice .menu-choice:hover{background:#ffcf54;color:#151c35;border-color:#fff0b8;box-shadow:4px 4px 0 #92602b}
+#ai-choice [data-goal]:focus,#ai-choice #ai-back:focus,#ai-choice .menu-choice:hover{background:#ffcf54;color:#151c35;border-color:#fff0b8;box-shadow:4px 4px 0 #92602b}
 #ai-back{color:#bbd4ee}
 .mobile-layout #ai-heading{font-size:19px}
 #net-side[hidden]{display:none}

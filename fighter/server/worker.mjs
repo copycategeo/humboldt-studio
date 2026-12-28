@@ -73,7 +73,7 @@ export class Channel{
  constructor(ctx){
   this.ctx=ctx;this.listeners=new Map();this.pending=new Map();
   this.db=ctx.storage;this.connections=new Set();this.rooms=new Map();this.cup=new Cup();
-  this.seats=new Map();this.serial=0;
+  this.seats=new Map();
   ctx.blockConcurrencyWhile(async()=>{
    this.session=await this.db.get('class');
    if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format)}
@@ -81,10 +81,6 @@ export class Channel{
     const a=c.deserializeAttachment();
     if(c.readyState!==1||!a||a.epoch!==this.session.expires){c.close(4010,'expired');continue}
     this.connections.add(c);
-    if(!a.owner){
-     a.serial??=++this.serial;
-     this.serial=Math.max(this.serial,a.serial)
-    }
     const seat={...a,c,game:null};
     this.listeners.set(c,seat);
     if(!a.owner)this.seats.set(a.token,seat)
@@ -110,6 +106,15 @@ export class Channel{
   const {owner,token,listening,epoch,serial,victories}=seat;
   seat.c.serializeAttachment({owner,token,listening,epoch,serial,victories})
  }
+ allocateNumber(){
+  // Reserve active seats and identifiers still shown on tournament brackets.
+  const used=new Set(Array.from(this.seats.values(),seat=>seat.serial));
+  for(const p of this.cup.entrants)used.add(Number(p.label.slice(6)));
+  const free=Array.from({length:100},(_,i)=>i+1).filter(n=>!used.has(n));
+  if(free.length)return free[randomInt(free.length)];
+  let n=101;while(used.has(n))n++;
+  return n
+ }
  async webSocketMessage(c,data){
   const s=this.session;
   if(!s||Date.now()>=this.deadline()||typeof data!=='string'||data.length>100)return c.close(4010,'expired');
@@ -126,7 +131,7 @@ export class Channel{
   if(!owner&&data!=='enter')return c.close(4001,'invalid');
   if(!owner&&this.seats.size>=s.limit)return c.close(4020,'full');
   const token=owner?s.ticket:crypto.randomUUID();
-  const seat={owner,token,c,serial:owner?null:++this.serial,victories:0,epoch:s.expires,game:null,listening:false};
+  const seat={owner,token,c,serial:owner?null:this.allocateNumber(),victories:0,epoch:s.expires,game:null,listening:false};
   this.listeners.set(c,seat);this.remember(seat);
   if(!owner){this.seats.set(token,seat);this.changed()}
   if(!owner&&s.unusedUntil){
@@ -209,12 +214,7 @@ export class Channel{
     c.addEventListener('close',()=>{if(seat.game===c){seat.game=null;this.changed()}})
    }
    const {role,code,hero}=a;
-   let label='관전자';
-   if(role!=='watch'){
-    const {grade,group,no,name}=d,valid=(v,n)=>typeof v==='string'&&/^\d+$/.test(v)&&v.length<=n&&+v>0;
-    if(!valid(grade,1)||!valid(group,2)||!valid(no,3)||typeof name!=='string'||!/^\p{L}[\p{L}\p{M} .·'-]{0,15}$/u.test(name))return c.close(4004,'invalid');
-    label=+grade+'학년 '+ +group+'반 '+ +no+'번 '+name
-   }
+   const label=role==='watch'?'관전자':'Player'+String(seat.serial).padStart(2,'0');
    joined=true;
    if(url.searchParams.get('stream')==='1')compact.add(c);
    if(code==='TOUR00')return this.cup.join(c,role,hero,label);

@@ -110,7 +110,7 @@ export class Room {
  }
  answer(i,m){
   const s=this.s,now=Date.now();
-  if(m.num!==s.num||now>=s.until||!(s.phase==='ask'||s.phase==='wind'&&i!==s.who&&!s.blocked))return;
+  if(m.num!==s.num||now>=s.until||!(s.phase==='ask'||s.phase==='wind'&&!s.special&&i!==s.who&&!s.blocked))return;
   if(!answers[s.q].includes(m.answer.replace(/\s/g,'').toUpperCase())){
    this.send(this.players[i].c,{wrong:true});return
   }

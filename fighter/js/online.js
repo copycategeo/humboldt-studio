@@ -26,7 +26,7 @@ const net=(()=>{
    const line=document.createElement('div');
    line.className='rank-line'+(mine?' mine':'');
    line.dataset.place=place;
-   const name='PLAYER '+String(id).padStart(2,'0');
+   const name=publicMode?'PLAYER '+String(id).padStart(2,'0'):playerName(id);
    for(const text of [(tied?'공동 ':'')+place+'위',name,wins+'승']){
     const cell=document.createElement('span');cell.textContent=text;line.append(cell)
    }
@@ -73,42 +73,11 @@ const net=(()=>{
   }
  }
  let local=false,enabled=false,version=0;
- const fields=['grade','group','no','student-name'];
  let viewer=false;
- function clearStudent(){
-  for(const id of fields)$(id).value='';
+ const playerName=id=>'Player'+String(id).padStart(2,'0');
+ function clearCard(){
   $('card-name').textContent=$('card-class').textContent='';
  }
- function checkIn(){
-  $('remote').hidden=$('lan-menu').hidden=true;
-  $('check-error').textContent='';$('check-in').hidden=false;
-  if(!touchInput())$('grade').focus({preventScroll:true})
- }
- function studentInfo(){
-  const [grade,group,no,name]=fields.map(id=>$(id).value.trim());
-  return {grade,group,no,name}
- }
- function enter(view){
-  const {grade,group,no,name}=studentInfo();
-  if(!view){
-   const index=[grade,group,no].findIndex(v=>!/^\d+$/.test(v)||Number(v)<1);
-   if(index>=0||!/^[\p{L}\p{M} .·'-]{1,16}$/u.test(name)||!/[\p{L}]/u.test(name)){
-    $('check-error').textContent=index<0?'이름을 확인해 주세요.':['학년을','반을','번호를'][index]+' 숫자로 입력해 주세요.';
-    $(fields[index<0?3:index]).focus();return
-   }
-  }
-  viewer=view;
-  if(view)clearStudent();
-  $('check-in').hidden=true;lanMenu()
- }
- $('check-next').onclick=()=>enter(false);
- $('check-watch').onclick=()=>enter(true);
- $('check-back').onclick=()=>{clearStudent();$('check-in').hidden=true;classroom.show()};
- $('check-in').onkeydown=e=>{
-  if(e.key==='Escape')$('check-back').click();
-  if(e.isComposing||e.keyCode===229||e.key!=='Enter'||!fields.includes(e.target.id))return;
-  e.preventDefault();const next=fields[fields.indexOf(e.target.id)+1];if(next)$(next).focus();else enter(false)
- };
  const msg=$('net-message'),field=$('room-code'),hero=$('net-hero');
  hero.value=0;
  let cup=false,room=1,counts=[],gameId=null,viewing=false;
@@ -121,17 +90,17 @@ const net=(()=>{
   $('cup-guide').textContent=size+'명 참가 시 무작위 추첨'+(byes?' · 부전승 '+byes+'명':'')+' · 경기 관전 가능';
   $('duel-mode').nextElementSibling.textContent=(classroom.session.goal===2?'3판 2선승제':'단판제')+' · 1P가 난이도를 정하고 두 명이 준비를 누르면 시작합니다.';
   $('cup-guide').textContent+=' · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][classroom.session.format||0];
-  $('lan-guide').textContent='교실 코드　'+classroom.session.code;
+  $('lan-guide').textContent='교실 코드　'+classroom.session.code+'　·　'+(viewer?'관전 모드':playerName(classroom.session.serial));
   $('duel-mode').focus({preventScroll:true})
  }
- $('lan-back').onclick=()=>{if(classroom.session?.owner){$('lan-menu').hidden=true;classroom.show()}else checkIn()};
+ $('lan-back').onclick=()=>{$('lan-menu').hidden=true;classroom.show()};
  $('lan-menu').onkeydown=e=>{if(e.key==='Escape')$('lan-back').click()};
  $('duel-mode').onclick=()=>{cup=false;open(true)};
  $('cup-mode').onclick=()=>{cup=true;open(true)};
  $('cup-exit').onclick=()=>{
   if(!active&&lastBoard?.me&&!lastBoard.done&&lastBoard.rounds.length&&lastBoard.rounds.at(-1).some(g=>g.winner===lastBoard.me)&&!confirm('대진표를 나가면 다음 경기에 참가할 수 없습니다. 나갈까요?'))return;
   stop();board.hidden=true;gameId=null;viewing=false;
-  if(classroom.session?.owner)classroom.show();else checkIn()
+  lanMenu()
  };
  let page=0,waitingOnly=false,heroes=[];
  const pages=$('room-pages'),info=$('my-fighter');
@@ -322,7 +291,7 @@ const net=(()=>{
   for(const el of document.querySelectorAll('main > header,main > section,main > footer,#answer'))el.inert=true;
   scheduleResize()
  }
- function busy(on){for(const b of $('lobby').querySelectorAll('.duel-only button,#rooms button'))b.disabled=on;for(const id of ['host','watch','join','net-hero','room-code',...fields])$(id).disabled=on;if(!on)showRooms()}
+ function busy(on){for(const b of $('lobby').querySelectorAll('.duel-only button,#rooms button'))b.disabled=on;for(const id of ['host','watch','join','net-hero','room-code'])$(id).disabled=on;if(!on)showRooms()}
  function stop(){
   const s=socket;socket=null;clearInterval(pulse);if(s)s.close();busy(false)
  }
@@ -339,7 +308,7 @@ const net=(()=>{
   if(socket||!enabled||local&&viewer&&role!=='watch')return;
   if(publicMode&&!guestId)return;
   if(!publicMode&&!cup)classroom.watchRooms(null);
-  const data=publicMode?guestId:JSON.stringify({mode:'local',...(role==='watch'?{}:studentInfo()),ticket:classroom.session.ticket});
+  const data=publicMode?guestId:JSON.stringify({mode:'local',ticket:classroom.session.ticket});
   role=cup?(role==='watch'?'watch':'join'):role==='watch'?'watch':counts[room-1]?'join':'host';
   code=cup?'TOUR00':'LAN'+String(room).padStart(3,'0');
   field.value=code;busy(true);msg.textContent='연결 중…';
@@ -355,7 +324,7 @@ const net=(()=>{
    if(s.readyState===0&&now-alive>30000)return lost('서버에 연결할 수 없습니다.');
    if(!probe&&s.readyState===1&&now-alive>=25000){probe=now;s.send('ping')}
   },5000);
-  s.onclose=e=>{if(socket===s)lost(e.code===4010?'교실이 종료되었습니다.':e.code===4005?'대회가 이미 시작됐거나 중복 참가입니다.':e.code===4004?'학생 정보를 확인하세요.':e.code===4001?'코드가 없거나 대전 자리가 찼습니다.':e.code===4002?'참가자가 채널을 나갔습니다.':e.code===4003?'대기 시간이 끝났습니다.':'서버에 연결할 수 없습니다.')};
+  s.onclose=e=>{if(socket===s)lost(e.code===4010?'교실이 종료되었습니다.':e.code===4005?'대회가 이미 시작됐거나 중복 참가입니다.':e.code===4001?'코드가 없거나 대전 자리가 찼습니다.':e.code===4002?'참가자가 채널을 나갔습니다.':e.code===4003?'대기 시간이 끝났습니다.':'서버에 연결할 수 없습니다.')};
   s.onmessage=e=>{
    if(socket!==s)return;alive=Date.now();probe=0;let m=JSON.parse(e.data);
    if(m.delta){
@@ -365,7 +334,7 @@ const net=(()=>{
    }
    if(m.pong)return;
    if(m.staging){staging=m;$('lobby').hidden=true;stageView();return}
-   if(m.bracket){clearStudent();boardState(m);return}
+   if(m.bracket){clearCard();boardState(m);return}
    if(m.returnBoard){backToBoard();return}
    if(m.game!==undefined){gameId=m.game;viewing=m.seat<0}
 
@@ -381,7 +350,7 @@ const net=(()=>{
   $('vs-return').hidden=cup||m.phase!=='over'||seat<0;
   const fresh=!active||m.phase==='ready'||m.num!==latest.num;
   if(!active){
-   disconnected=false;active=true;trimArt(m.heroes);warmMatch(m.heroes);if(cup)clearStudent();$('net-id').textContent='';fighterIDs=m.heroes;
+   disconnected=false;active=true;trimArt(m.heroes);warmMatch(m.heroes);if(cup)clearCard();$('net-id').textContent='';fighterIDs=m.heroes;
    $('title-screen').hidden=true;
    for(const el of document.querySelectorAll('main > header,main > section,main > footer'))el.inert=false;
    for(let i=0;i<2;i++)$('fighter-name'+i).textContent=(seat===i?'나 · ':'')+m.labels[i];
@@ -407,7 +376,7 @@ const net=(()=>{
   hud();
   if(state==='ready'){winAge=0;$('back').style.filter='';$('banner').hidden=true;$('banner').textContent='대전 준비';const a=$('atlas');a.getContext('2d').clearRect(0,0,a.width,a.height)}
   if(state==='ask'){hint(seat<0?'관전 중':normal);if(seat>=0)focusInput()}
-  if(state==='wind')hint(blocked?'방어 준비':seat===1-who?'지금 맞히면 방어!':'');
+  if(state==='wind')hint(special?'필살기 발동! 방어 불가':blocked?'방어 준비':seat===1-who?'지금 맞히면 방어!':'');
   if(state==='result'){
    hit=m.hit/1000;freeze=ko||decisive?.253:blocked?.067:heavy?.195:.108;
    revealAnswer(cur[1].split('/')[0],blocked?'방어 성공':'');
@@ -430,7 +399,7 @@ const net=(()=>{
   timeRatio(playing?left/(state==='ask'?(latest.questionSeconds??10):move.time):0)
  }
  function answer(){
-  if(!socket||seat<0||!(state==='ask'||state==='wind'&&who!==seat&&!blocked))return;
+  if(!socket||seat<0||!(state==='ask'||state==='wind'&&!special&&who!==seat&&!blocked))return;
   if(entry.value.trim())socket.send(JSON.stringify({answer:entry.value.slice(0,40),num:latest.num,game:gameId}));
   clearQuestionInput();focusInput()
  }
@@ -459,9 +428,8 @@ const net=(()=>{
    publicLobby(v);return
   }
   if(local){
-   const {grade,group,no,name}=studentInfo();
-   $('card-name').textContent=viewer?'관전자':name;
-   $('card-class').textContent=viewer?'관전할 방을 선택하세요.':Number(grade)+'학년 '+Number(group)+'반 '+Number(no)+'번';
+   $('card-name').textContent=viewer?'관전자':playerName(classroom.session?.serial);
+   $('card-class').textContent=viewer?'관전할 방을 선택하세요.':'교실 대전';
   }
   $('net-title').textContent=local?(cup?(classroom.session?.size||10)+'인 토너먼트':'1대1 대기실'):'온라인 대전';
   $('net-id').textContent=local?(viewer?'관전 모드':cup?$('card-class').textContent+'　'+$('card-name').textContent:'교실 '+classroom.session.code):'한국 시간 기준 당일 접속 순서로 번호를 부여합니다.';
@@ -472,7 +440,7 @@ const net=(()=>{
   if(!cup)watchRooms(v)
  }
  function remoteMenu(){
-  classroom.watchRooms(null);detach();publicMode=false;version++;enabled=false;clearStudent();stop();viewer=false;$('net-id').textContent='';
+  classroom.watchRooms(null);detach();publicMode=false;version++;enabled=false;clearCard();stop();viewer=false;$('net-id').textContent='';
   $('lobby').hidden=true;$('title-menu').hidden=true;$('remote').hidden=false;
   $('remote-status').textContent='';$('menu-local').focus()
  }
@@ -480,9 +448,9 @@ const net=(()=>{
  $('menu-local').onclick=()=>{publicMode=false;classroom.show()};
  $('menu-online').onclick=()=>{
   if(location.protocol==='file:'){$('remote-status').textContent='온라인 대전은 배포된 게임 주소에서 이용하세요.';return}
-  clearStudent();viewer=false;cup=false;publicMode=true;open(true)
+  clearCard();viewer=false;cup=false;publicMode=true;open(true)
  };
- classroom.init(view=>{if(view)enter(true);else checkIn()});
+ classroom.init(view=>{viewer=!!view;lanMenu()});
  $('remote-back').onclick=()=>{version++;$('remote').hidden=true;$('title-menu').hidden=false;$('menu-remote').focus()};
  $('remote').onkeydown=e=>{
   if(e.key==='Escape')$('remote-back').click();

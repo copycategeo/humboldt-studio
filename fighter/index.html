@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V113</title>
+    <title>GEO FIGHTER · V114</title>
     <link rel="stylesheet" href="css/typography.css">
-    <link rel="stylesheet" href="css/game.css?v=113">
+    <link rel="stylesheet" href="css/game.css?v=114">
     <link rel="stylesheet" href="css/study.css">
     <link rel="stylesheet" href="css/online.css">
-    <link rel="stylesheet" href="css/channel.css?v=113">
-    <link rel="stylesheet" href="css/versus.css?v=113">
+    <link rel="stylesheet" href="css/channel.css?v=114">
+    <link rel="stylesheet" href="css/versus.css?v=114">
   <script defer src="js/visits.js" data-game="fighter"></script></head>
   <body>
     <main>
@@ -69,7 +69,7 @@
                 aria-label="국가명"
               /><button id="submit-answer" type="submit">제출</button>
             </div>
-            <div id="hint">상대의 공격이 닿기 전에 맞히면 자동 방어!</div>
+            <div id="hint">일반 공격이 닿기 전에 맞히면 자동 방어!</div>
           </form>
         </article>
         <article id="stage">
@@ -99,7 +99,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V113
+        HUMBOLDT SQUID STUDIO　 /　 V114
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -159,7 +159,7 @@
            <div id="class-forms">
             <div id="class-options">
              <button id="choose-create">방 만들기</button><small>정원과 경기 방식을 정한 뒤 교실 코드를 공유하세요.</small>
-             <button id="choose-join">방 입장</button><small>공유받은 6자리 코드로 대전하거나 관전하세요.</small>
+             <button id="choose-join">방 입장</button><small>교실 코드를 입력하면 임시 번호가 자동으로 배정돼요.</small>
             </div>
             <div id="class-join" hidden><label for="class-code">교실 코드 6자리</label>
             <div><input id="class-code" inputmode="numeric" maxlength="6" placeholder="교실 코드 6자리" autocomplete="off"><button id="join-class">입장</button></div></div>
@@ -180,26 +180,6 @@
             <button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
            </div>
            <div id="class-note" role="status"></div><button id="class-back">돌아가기</button>
-          </div>
-        </div>
-        <div id="check-in" hidden>
-          <div class="check-panel" role="group" aria-labelledby="check-title">
-            <div class="check-label">교실 대전</div>
-            <h2 id="check-title">참가자 정보 입력</h2>
-            <div id="student">
-              <label>학년<input id="grade" inputmode="numeric" maxlength="1" autocomplete="off"></label>
-              <label>반<input id="group" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-              <label>번호<input id="no" inputmode="numeric" maxlength="3" autocomplete="off"></label>
-              <label>이름<input id="student-name" maxlength="16" autocomplete="off"></label>
-            </div>
-            <div class="check-notice">
-              <svg aria-hidden="true" viewBox="0 0 32 36"><path d="M16 2L29 7V17Q29 27 16 34Q3 27 3 17V7Z"/><path d="M10 17l4 4 8-9"/></svg>
-              <div><strong>참가자 정보는 대전 중 다른 사람에게 보여요.</strong>
-              <p>참가할 때 학년·반·번호·이름이 인터넷 대전 서버로 전송되고 같은 방이나 대회의 참가자와 관전자에게 표시돼요. 학생 명단은 별도로 저장하지 않아요.</p></div>
-            </div>
-            <div id="check-error" role="alert"></div>
-            <div class="check-actions"><button id="check-back">돌아가기</button><button id="check-next">다음 ▶</button></div>
-            <button id="check-watch">정보 입력 없이 관전하기</button>
           </div>
         </div>
         <div id="lan-menu" hidden>
@@ -257,8 +237,8 @@
           <h2>게임 방법</h2>
           <div class="guide">
             <p><b>공격</b><span>먼저 맞히면 자동으로 공격해요.</span><strong>상대 체력 −15</strong></p>
-            <p><b>방어</b><span>상대의 공격이 닿기 전에 맞히면 막을 수 있어요.</span><strong>받는 피해 0</strong></p>
-            <p><b>필살기</b><span>기력이 100일 때 먼저 맞히면 자동으로 발동해요.</span><strong>상대 체력 −30</strong></p>
+            <p><b>방어</b><span>일반 공격이 닿기 전에 맞히면 자동으로 막아요.</span><strong>받는 피해 0</strong></p>
+            <p><b>필살기</b><span>기력 100에서 먼저 맞히면 자동 발동해요. 방어를 뚫고 피해를 줘요.</span><strong>상대 체력 −30</strong></p>
           </div>
           <div class="charge">기력 충전　공격 적중 <b>+20</b>　피격 <b>+10</b>　방어 성공 시 양쪽 <b>+15</b></div>
           <button id="menu-back" class="menu-choice primary" type="button">돌아가기</button>
@@ -282,7 +262,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V113</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V114</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -307,7 +287,7 @@
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/map-geometry.js"></script>
-    <script src="data/countries.js?v=113"></script>
+    <script src="data/countries.js?v=114"></script>
     <script src="data/arenas.js"></script>
     <script src="js/quiz-map.js"></script>
     <script src="js/characters/index.js"></script>
@@ -322,10 +302,10 @@
     <script src="js/characters/mercator.js"></script>
     <script src="js/props.js"></script>
     <script src="js/attack-art.js"></script>
-    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=113"></script>
+    <script src="js/art-loader.js"></script><script src="js/roster-art.js?v=114"></script>
     <script src="data/damage.js?v=102"></script>
-    <script src="js/game-state.js?v=113"></script>
-    <script src="js/input.js?v=113"></script>
+    <script src="js/game-state.js?v=114"></script>
+    <script src="js/input.js?v=114"></script>
     <script src="js/combat-config.js"></script>
     <script src="js/impact-effects.js"></script>
     <script src="js/character-effects.js"></script>
@@ -336,14 +316,14 @@
     <script src="js/victory.js"></script>
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
-    <script src="js/versus.js?v=113"></script>
-    <script src="js/classroom.js?v=113"></script><script src="js/online.js?v=113"></script>
+    <script src="js/versus.js?v=114"></script>
+    <script src="js/classroom.js?v=114"></script><script src="js/online.js?v=114"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
-    <script src="js/roster-menu.js?v=113"></script>
-    <script src="js/title-menu.js?v=113"></script>
+    <script src="js/roster-menu.js?v=114"></script>
+    <script src="js/title-menu.js?v=114"></script>
     <script src="data/regions.js"></script>
-    <script src="data/subregions.js"></script><script src="js/study.js"></script>
+    <script src="data/subregions.js?v=114"></script><script src="js/study.js?v=114"></script>
   </body>
 </html>
 
