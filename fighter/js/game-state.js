@@ -194,7 +194,7 @@ let sceneStart=0,decisive=false,winAge=0;
 const LAST_BEAT=.39;
 function wouldDecide(){
  if(who<0||blocked)return false;
- const other=1-who,after=hp[other]-(special?20:10);
+ const other=1-who,after=hp[other]-(special ? GEO_DAMAGE.special : GEO_DAMAGE.normal);
  return after<=0 || (first+move.time-start+(special?1.65:1.28)>=60 && hp[who]>after);
 }
 function startSpecial(){
@@ -226,7 +226,7 @@ function resolve() {
     hint("정답　" + name + (who ? "　·　방어 성공" : "　·　상대 방어"));
     if (who) guards++;
   } else {
-    let damage = special ? 20 : 10;
+    let damage = special ? GEO_DAMAGE.special : GEO_DAMAGE.normal;
     hp[other] = Math.max(0, hp[other] - damage);
     energy[who] = Math.min(100, energy[who] + 20);
     energy[other] = Math.min(100, energy[other] + 10);

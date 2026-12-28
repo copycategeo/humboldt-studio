@@ -9,9 +9,8 @@
  let busy=false,counted='';
  const options={cache:'no-store',credentials:'omit',referrerPolicy:'origin'};
  function render(counts){
-  const series={today:counts.heat.today+counts.rain.today,total:counts.heat.total+counts.rain.total};
   for(const box of document.querySelectorAll('[data-visits]')){
-   const c=box.dataset.visits==='series'?series:counts[box.dataset.visits];
+   const c=counts[box.dataset.visits];
    if(!c||!Number.isSafeInteger(c.today)||!Number.isSafeInteger(c.total))continue;
    box.querySelector('.daily').textContent=c.today.toLocaleString('ko-KR');
    box.querySelector('.alltime').textContent=c.total.toLocaleString('ko-KR')

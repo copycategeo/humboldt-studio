@@ -112,7 +112,7 @@ function draw(){
   end&&decisive?1-smooth((age-.18)/.79):0;
  impactCamera(dirA,age,sceneAge,end,viewScale,impact,height,profile,focus);
  $('back').style.filter=end&&ko?'grayscale(.55) brightness(.75)':'';
- if(end&&!blocked){let lost=(heavy?20:10)*(1-smooth((age-.20)/.45));$('h'+(1-who)).parentNode.style.setProperty('--lost',Math.min(100,hp[1-who]+lost)+'%');}
+ if(end&&!blocked){let lost=(heavy ? GEO_DAMAGE.special : GEO_DAMAGE.normal)*(1-smooth((age-.20)/.45));$('h'+(1-who)).parentNode.style.setProperty('--lost',Math.min(100,hp[1-who]+lost)+'%');}
  if(sceneOn){
   specialBackdrop(profile.id,dirA,sceneAge,impact);
   cinemaLighting(profile.id,dirA,sceneAge,impact,height);

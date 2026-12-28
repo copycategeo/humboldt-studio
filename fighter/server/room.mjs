@@ -1,3 +1,4 @@
+import '../data/damage.js';
 import '../data/arenas.js';
 import answers,{quizSeconds as seconds,shuffledQuiz} from './answers.mjs';
 const lengths=[920,1020,1120,1020];
@@ -123,14 +124,14 @@ export class Room {
    return this.ask()
   }
   if(s.phase==='wind'){
-   const after=s.hp[j]-(s.special?20:10);
+   const after=s.hp[j]-(s.special ? GEO_DAMAGE.special : GEO_DAMAGE.normal);
    s.decisive=!s.blocked&&(after<=0||s.until+(s.special?1650:1280)>=s.end&&s.hp[i]>after);
    const delay=s.special?1650:s.decisive?390:0;
    if(delay){s.end+=delay;return this.update(s.special?'cinema':'closing',s.until+delay)}
   }
   if(i>=0){
    if(s.special)s.energy[i]=0;
-   if(!s.blocked)s.hp[j]=Math.max(0,s.hp[j]-(s.special?20:10));
+   if(!s.blocked)s.hp[j]=Math.max(0,s.hp[j]-(s.special ? GEO_DAMAGE.special : GEO_DAMAGE.normal));
    s.energy=s.energy.map((v,k)=>Math.min(100,v+(s.blocked?15:k===i?20:10)))
   }
   s.hit=Date.now();this.update('result',s.hit+(s.hp.includes(0)?2350:s.special&&!s.blocked?1650:1280))

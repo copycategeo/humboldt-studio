@@ -37,7 +37,7 @@ function toggle() {
   $("shade").hidden = !paused;
   $("title").textContent = "일시정지";
   $("summary").textContent =
-    "노란 원 안의 빨간 국가를 맞혀 보세요.\n기력이 가득 차면 다음 공격이 두 배로 강해집니다.";
+    `일반 공격은 체력을 ${GEO_DAMAGE.normal} 깎습니다.\n기력이 가득 차면 다음 공격은 필살기가 되어 체력을 ${GEO_DAMAGE.special} 깎습니다.`;
   if (paused && touchInput()) entry.blur();
   if (!paused) focusInput(true);
 }
