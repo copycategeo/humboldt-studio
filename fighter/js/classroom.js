@@ -51,12 +51,12 @@ const classroom=(()=>{
   const match=s.mode==='cup'?s.size+'인 토너먼트 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][s.format]:'1대1 대전 · '+(s.goal===2?'3판 2선승제':'단판제');
   return s.mode?match+' · '+name:'기존 교실'
  }
- const customLevels=new Map();
+ const customLevels=new Map(),customHints=new Map();
  function renderLevels(){
   const cup=selectedMode==='cup',fixed=el('cup-plan').value==='fixed';
   el('cup-plan-label').hidden=!cup;
   el('class-level-label').hidden=!cup||!fixed;
-  el('duel-explain').hidden=cup;
+  el('duel-explain').hidden=cup;el('class-hints-label').hidden=cup&&!fixed;
   const list=el('stage-levels');
   list.replaceChildren();list.hidden=!cup||fixed;
   if(list.hidden)return;
@@ -69,7 +69,15 @@ const classroom=(()=>{
    for(const option of el('class-level').options)select.add(new Option(option.text,option.value));
    select.value=String(customLevels.get(stage.name)??stage.level);
    select.onchange=()=>customLevels.set(stage.name,+select.value);
-   label.append(select);list.append(label)
+   const group=document.createElement('div'),toggle=document.createElement('button');
+   toggle.type='button';toggle.dataset.hints=stage.name;
+   const update=()=>{
+    const on=customHints.get(stage.name)??(stage.level<2);
+    toggle.textContent='초성 '+(on?'켜짐':'꺼짐');toggle.setAttribute('aria-pressed',String(on));toggle.setAttribute('aria-label',stage.name+' 초성 힌트')
+   };
+   toggle.onclick=()=>{customHints.set(stage.name,toggle.getAttribute('aria-pressed')!=='true');update()};update();
+   label.htmlFor=select.id='difficulty-'+list.children.length;
+   group.append(label,toggle,select);list.append(group)
   }
  }
  el('cup-size').oninput=el('cup-plan').onchange=renderLevels;
@@ -165,6 +173,8 @@ const classroom=(()=>{
   if(mode==='cup'){
    options.levels=GEO_CUP_RULES.stages(size).map(stage=>el('cup-plan').value==='fixed'?level:(customLevels.get(stage.name)??stage.level))
   }
+  const uniform=el('class-hints').value==='1';
+  options.initials=mode==='duel'?[uniform]:GEO_CUP_RULES.stages(size).map(s=>el('cup-plan').value==='fixed'?uniform:(customHints.get(s.name)??(s.level<2)));
   owner=await post('create',{mode,limit,...options});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{

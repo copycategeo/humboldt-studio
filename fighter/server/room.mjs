@@ -8,7 +8,7 @@ export function standings(members){
  return Array.from(members,m=>[m.serial,m.victories||0]).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
 }
 export class Room {
- constructor(empty=()=>{}){this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
+ constructor(empty=()=>{}){this.initials=false;this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
  send(c,msg){if(c.readyState===1)c.send(JSON.stringify(msg))}
  broadcast(msg){
   const text=JSON.stringify(msg);
@@ -36,7 +36,7 @@ export class Room {
   if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
  staging(single){
-  const msg={staging:true,goal:this.goal,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
+  const msg={staging:true,goal:this.goal,initials:this.initials,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
   if(single)this.send(single,msg);else this.broadcast(msg)
  }
  join(c,role,hero,label,onWin){
@@ -59,7 +59,9 @@ export class Room {
    if(seat<0)return;
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(!this.s){
-    if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
+    if(typeof m?.initials==='boolean'&&!this.fixed&&seat===0&&!this.ready.has(0)){
+     if(m.initials!==this.initials){this.initials=m.initials;this.ready.clear();this.staging()}
+    }else if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
      if(this.goal!==m.goal){this.goal=m.goal;this.ready.clear();this.staging()}
     }else if(!this.levelFixed&&Number.isInteger(m?.level)&&m.level>=0&&m.level<seconds.length&&seat===0&&!this.ready.has(0)){
      if(this.levels[seat]!==m.level){
@@ -89,7 +91,7 @@ export class Room {
  begin(){
   this.ready.clear();this.deck=[];this.moves=[];
   this.arena=globalThis.GEO_ARENAS.pick(this.players.map(p=>p.hero),this.arena);
-  this.s={arena:this.arena,goal:this.goal,wins:[0,0],roundNo:1,level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
+  this.s={arena:this.arena,goal:this.goal,initials:this.initials,wins:[0,0],roundNo:1,level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
   this.update('ready',this.s.end-60000)
  }
  pick(a,size){
@@ -105,7 +107,7 @@ export class Room {
  }
  ask(){
   const s=this.s;
-  Object.assign(s,{num:s.num+1,q:this.nextQuestion(),who:-1,blocked:false,special:false,decisive:false,first:0,guardAt:0,hit:0,move:0});
+  Object.assign(s,{askedAt:Date.now(),num:s.num+1,q:this.nextQuestion(),who:-1,blocked:false,special:false,decisive:false,first:0,guardAt:0,hit:0,move:0});
   this.update('ask',Math.min(s.end,Date.now()+s.questionSeconds*1000))
  }
  answer(i,m){

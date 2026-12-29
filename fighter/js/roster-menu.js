@@ -77,12 +77,17 @@ function closeRoster(apply){
  $('title-menu').hidden=false;$(rosterForMatch?'menu-ai':'menu-custom').focus()
 }
 let choiceStep=0;
+let aiInitials=false;
+for(const b of $('ai-choice').querySelectorAll('[data-initial]'))b.onclick=()=>{
+ aiInitials=b.dataset.initial==='1';formatStep(2)
+};
 function formatStep(step){
  choiceStep=step;
- $('ai-heading').textContent=['문제 난이도 선택','AI 난이도','경기 방식 선택'][step];
- const group=['ai','cpu','goal'][step];
- for(const b of $('ai-choice').querySelectorAll('[data-ai],[data-cpu],[data-goal]'))b.hidden=!(group in b.dataset);
- $('ai-choice').querySelector('[data-'+group+'="'+[aiLevel,cpuLevel,matchGoal][step]+'"]').focus()
+ $('hint-delay').textContent=(aiLevel===0?3:5)+'초 후 표시';
+ $('ai-heading').textContent=['문제 난이도 선택','초성 힌트','AI 난이도','경기 방식 선택'][step];
+ const group=['ai','initial','cpu','goal'][step];
+ for(const b of $('ai-choice').querySelectorAll('[data-ai],[data-initial],[data-cpu],[data-goal]'))b.hidden=!(group in b.dataset);
+ $('ai-choice').querySelector('[data-'+group+'="'+[aiLevel,+aiInitials,cpuLevel,matchGoal][step]+'"]').focus()
 }
 $('ai-back').onclick=()=>{if(choiceStep)return formatStep(choiceStep-1);$('ai-choice').hidden=true;openRoster(true)};
 $('ai-choice').onkeydown=e=>{
@@ -97,7 +102,7 @@ for(const button of $('ai-choice').querySelectorAll('[data-ai]'))button.onclick=
  warmGroup(opponents[0]);formatStep(1)
 };
 for(const b of $('ai-choice').querySelectorAll('[data-cpu]'))b.onclick=()=>{
- cpuLevel=Number(b.dataset.cpu);formatStep(2)
+ cpuLevel=Number(b.dataset.cpu);formatStep(3)
 };
 for(const b of $('ai-choice').querySelectorAll('[data-goal]'))b.onclick=()=>{
  matchGoal=Number(b.dataset.goal);

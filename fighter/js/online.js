@@ -205,7 +205,7 @@ const net=(()=>{
   const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
   const stages=m.stages||GEO_CUP_RULES.stages(size,classroom.session.format).map(s=>({...s,level:classroom.session.level??1}));
   const title=i=>stages[i].name;
-  const summary=s=>[s.name,levelNames[s.level],(s.level+1)*30+'개국',s.goal===2?'3판 2선승제':'단판제'].join('  |  ');
+  const summary=s=>[s.name,levelNames[s.level],(s.level+1)*30+'개국',s.goal===2?'3판 2선승제':'단판제',s.initials?'초성 켜짐':'초성 꺼짐'].join('  |  ');
   const current=Math.max(stage,0);
   $('cup-rules').textContent=(stage<0?'첫 경기　':'')+summary(stages[current]);
   if(lastBoard?.rounds.length!==m.rounds.length||lastBoard.size!==size)boardPage=0;
@@ -260,6 +260,22 @@ const net=(()=>{
  function stageView(){
   if(staging&&!editing)versus.show(staging,seat,(local?room+'번 방':'채널　'+code)+(seat<0?'　·　관전': '　·　'+(seat+1)+'P'))
  }
+ const hintDialog=$('hint-dialog');
+ $('vs-hints').onclick=()=>{
+  if(!staging||seat!==0||staging.fixed||staging.ready[0])return;
+  $('h-on').textContent='ON · '+(staging.levels[0]===0?3:5)+'초 후 표시';
+  hintDialog.showModal();$(staging.initials?'h-on':'h-off').focus()
+ };
+ hintDialog.onkeydown=e=>{e.stopPropagation();if(['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();const choices=[...hintDialog.querySelectorAll('button')];
+  choices[(choices.indexOf(e.target)+(e.key==='ArrowDown'?1:2))%3].focus()
+ }};
+ $('h-cancel').onclick=()=>hintDialog.close();
+ for(const on of [true,false])$(on?'h-on':'h-off').onclick=()=>{
+  hintDialog.close();
+  if(staging&&seat===0&&!staging.fixed&&!staging.ready[0]&&socket?.readyState===1)socket.send(JSON.stringify({initials:on}))
+ };
+ new MutationObserver(()=>{if($('vs-room').hidden||$('vs-actions').hidden)hintDialog.close()}).observe($('vs-room'),{attributes:true,subtree:true,attributeFilter:['hidden']});
  $('vs-goal').onchange=e=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
  };
@@ -294,7 +310,7 @@ const net=(()=>{
   if(editing)closeRoster(false);
   if(mine!=null)fighterIDs[0]=mine;
   active=false;latest=null;state='ready';paused=false;winAge=0;who=-1;ko=heavy=special=decisive=blocked=false;
-  hp=[100,100];energy=[0,0];hud();hint(normal);say('');clearQuestionInput();entry.blur();
+  hp=[100,100];energy=[0,0];hud();hint('');say('');clearQuestionInput();entry.blur();
   $('vs-return').hidden=true;$('title-screen').hidden=false;$('stage').classList.remove('finished');
   $('back').style.filter='';$('banner').hidden=false;$('banner').textContent='대전 시작';
   $('net-side').hidden=true;$('net-side').textContent='';
@@ -326,7 +342,7 @@ const net=(()=>{
   stop();
   if(!cup&&local&&!publicMode&&classroom.session)watchRooms(version);
   msg.textContent=text;if(!active&&!board.hidden){$('cup-status').textContent=text;return}
-  if(active){disconnected=true;$('answer').inert=true;entry.blur();hint(text);$('banner').hidden=false;$('banner').textContent='처음으로'}
+  if(active){disconnected=true;showInitials(false);$('answer').inert=true;entry.blur();hint(text);$('banner').hidden=false;$('banner').textContent='처음으로'}
  }
  function connect(role){
   if(!local)return;
@@ -385,6 +401,7 @@ const net=(()=>{
    document.querySelector('footer small').textContent=publicMode?'온라인 대전　·　'+room+'번 방':local?(cup?(classroom.session?.size||10)+'인 토너먼트':room+'번 방'):'온라인 대전　·　'+code;
    scheduleResize()
   }
+  if(!['ask','wind'].includes(m.phase)||latest?.num!==m.num)showInitials(false);
   latest=m;stamp=performance.now();base=m.now/1000;t=base;last=stamp;
   state=m.phase;who=m.who??-1;previous=m.move??0;move=moves[previous];
   first=m.first/1000;guardAt=m.guardAt/1000;sceneStart=first+move.time;start=m.end/1000-60;
@@ -400,8 +417,8 @@ const net=(()=>{
   }
   hud();
   if(state==='ready'){winAge=0;$('back').style.filter='';$('banner').hidden=true;$('banner').textContent='대전 준비';const a=$('atlas');a.getContext('2d').clearRect(0,0,a.width,a.height)}
-  if(state==='ask'){hint(seat<0?'관전 중':normal);if(seat>=0)focusInput()}
-  if(state==='wind')hint(special?'필살기 발동! 방어 불가':blocked?'방어 준비':seat===1-who?'지금 맞히면 방어!':'');
+  if(state==='ask'){hint('');if(seat>=0)focusInput()}
+  if(state==='wind')hint(special?'필살기 발동! 방어 불가':'');
   if(state==='result'){
    hit=m.hit/1000;freeze=ko||decisive?.253:blocked?.067:heavy?.195:.108;
    revealAnswer(cur[1].split('/')[0],blocked?'방어 성공':'');
@@ -416,6 +433,7 @@ const net=(()=>{
  function tick(){
   if(disconnected)return;
   t=base+(performance.now()-stamp)/1000;
+  showInitials(latest.initials,latest.level,t-latest.askedAt/1000);
   const left=Math.max(0,latest.until/1000-t),playing=state==='ask'||state==='wind';
   if(state==='intermission')verdictCue(latest.roundWinner,latest.expired,left);
   if(state==='roundIntro')introCue(left);

@@ -146,17 +146,32 @@ let state = "ready",
   miss = [],
   special = false;
 const say = (s) => ($("call").textContent = s),
-  hint = (s) => ($("hint").textContent = s),
+  hint = (s) => ($("feedback").textContent = s),
   entry = $("entry"),
   focusInput = (interactive = false) => {
     if (!$("title-screen").hidden || paused || state === "over") return;
     if (touchInput() && !interactive && document.activeElement !== entry) return;
     try { entry.focus({ preventScroll: true }); } catch { entry.focus(); }
-  },
-  normal = "일반 공격이 닿기 전에 맞히면 자동 방어!";
+  };
 function setNumericText(id,value){
  const el=$(id),text=String(value);
  if(el.textContent!==text)el.textContent=text
+}
+// Match the country shown on reveal. Other accepted names remain valid.
+function initialText(name){
+ return Array.from(name.split('/')[0],c=>{
+  const offset=c.charCodeAt(0)-0xac00;
+  return offset>=0&&offset<11172?'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(offset/588)]:c
+ }).join('')
+}
+function showInitials(on,level,elapsed){
+ const out=$('initials');
+ if(on&&state==='wind'&&!special&&!blocked&&!out.hidden)return;
+ if(!on||state!=='ask'||!cur||!(elapsed>=(level===0?3:5))){
+  if(!out.hidden){out.hidden=true;out.textContent=''}
+  return
+ }
+ if(out.hidden){out.textContent=initialText(cur[1]);out.hidden=false}
 }
 function timeRatio(value){
  $('timebar').style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'
@@ -171,6 +186,7 @@ function hud() {
   }
 }
 function next() {
+  showInitials(false);
   ko = heavy = decisive = false;
   $("call").className = "";
   if(!deck.length)deck=shuffledQuiz(aiLevel,duelCountries.indexOf(cur),n===0?aiOpener:-1);
@@ -187,7 +203,7 @@ function next() {
   who = -1;
   blocked = false;
   special = false;
-  hint(normal);
+  hint('');
   say("");
   focusInput();
 }
@@ -222,7 +238,7 @@ function strike(i, at) {
   special = energy[i] >= 100;
   state = "wind";
   say("");
-  hint(special ? "필살기 발동! 방어 불가" : i ? "지금 맞히면 방어!" : "");
+  hint(special ? "필살기 발동! 방어 불가" : "");
   if (!i) correct++;
   $("timebar").style.background = i ? "#ff806a" : "#53daff";
 }
@@ -232,7 +248,7 @@ function guard(at) {
   if (who) {
     correct++;
     say("");
-    hint("방어 준비");
+    hint('');
   } else say("");
 }
 // Lock guard before the cut-in or the final approach. Neither adds time to the match clock.
@@ -255,7 +271,7 @@ function startSpecial(){
 function revealAnswer(name,defense=''){
  const country=document.createElement('strong');
  country.textContent=name;
- $('hint').replaceChildren('정답',country,...(defense?['· '+defense]:[]))
+ showInitials(false);$('feedback').replaceChildren('정답',country,...(defense?['· '+defense]:[]))
 }
 function resolve() {
   hit = t;
@@ -317,7 +333,7 @@ function finish() {
    $('banner').hidden=nextRival;
    $('banner').textContent=won?'새 도전':'다시 도전';
    say(won?(nextRival?'승리!':'전원 격파!'):'패배');
-   hint(nextRival?'다음 상대　'+ROSTER[opponents[opponentIndex+1]].name:won?'8명 모두 이겼습니다.':'같은 상대에게 다시 도전할 수 있습니다.')
+   hint(nextRival?'다음 상대　'+ROSTER[opponents[opponentIndex+1]].name:won?'8명 모두 이겼습니다.':'')
   }
 }
 function tick() {
@@ -325,6 +341,7 @@ function tick() {
     opponentIndex++;startRival();return
   }
   if(net.active)return net.tick();
+  showInitials(aiInitials,aiLevel,t-round);
   if (paused || ["ready", "over","loading"].includes(state)) return;
   if(state==='intermission'){
     if(t<breakUntil)return verdictCue(lastVictor,expired,breakUntil-t);

@@ -12,10 +12,10 @@ function clearQuestionInput(){
 }
 const retryText='오답! 다시 입력하세요.';
 function wrongAnswerHint(){
- if(!entry.value && (state==='ask'||state==='wind'))hint(retryText)
+ if($('initials').hidden && !entry.value && (state==='ask'||state==='wind'))hint(retryText)
 }
 entry.addEventListener('input',()=>{
- if($('hint').textContent===retryText)hint(state==='wind'?'지금 맞히면 방어!':normal)
+ if($('feedback').textContent===retryText)hint('')
 });
 // A tap on the submit button should not dismiss a currently visible keyboard.
 $('submit-answer').addEventListener('pointerdown', e => {

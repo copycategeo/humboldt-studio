@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V120</title>
+    <title>GEO FIGHTER · V122</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
@@ -87,7 +87,7 @@
                 aria-label="국가명"
               /><button id="submit-answer" type="submit">제출</button>
             </div>
-            <div id="hint">일반 공격이 닿기 전에 맞히면 자동 방어!</div>
+            <div id="hint"><b id="initials" hidden></b><span id="feedback"></span></div>
           </form>
         </article>
         <article id="stage">
@@ -117,7 +117,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V120
+        HUMBOLDT SQUID STUDIO　 /　 V122
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -143,6 +143,8 @@
         </div>
         <div id="ai-choice" class="title-menu" role="group" aria-labelledby="ai-heading" hidden>
           <strong id="ai-heading">문제 난이도 선택</strong>
+          <button class="menu-choice" data-initial="1" hidden>ON <small id="hint-delay">3초 후 표시</small></button>
+          <button class="menu-choice" data-initial="0" hidden>OFF <small>힌트 없이 진행</small></button>
           <button class="menu-choice" data-ai="0">쉬움<small>30개국</small></button>
           <button class="menu-choice" data-ai="1">보통<small>60개국</small></button>
           <button class="menu-choice" data-ai="2">어려움<small>90개국</small></button>
@@ -190,6 +192,7 @@
               <label>교실 전체 정원(명)<input type="number" min="2" max="100" value="30" id="capacity"></label>
               <label id="class-level-label">전체 난이도<select id="class-level"><option value="0">쉬움 · 30개국</option><option value="1" selected>보통 · 60개국</option><option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option></select></label>
               <label id="cup-count-label">토너먼트 참가 인원(명)<input type="number" min="2" max="64" value="10" id="cup-size"></label>
+              <label id="class-hints-label">초성 힌트<select id="class-hints"><option value="0">끄기</option><option value="1">켜기</option></select></label>
               <label id="duel-goal-label">경기 방식<select id="duel-goal"><option value="1">단판제</option><option value="2">3판 2선승제</option></select></label>
               <label id="cup-goal-label">경기 방식<select id="cup-goal"><option value="0">준결승부터 3판 2선승제</option><option value="1">전체 단판제</option><option value="2">전체 3판 2선승제</option></select></label>
               <label id="cup-plan-label">문제 난이도<select id="cup-plan"><option value="stages">단계별 설정</option><option value="fixed">전체 동일</option></select></label>
@@ -288,7 +291,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V120</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V122</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -297,11 +300,13 @@
            <option value="0">쉬움 · 30개국</option>
            <option value="1" selected>보통 · 60개국</option>
            <option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option>
-          </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-ready">준비 완료</button>
+          </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-hints" type="button" aria-haspopup="dialog">초성 OFF</button><button id="vs-ready">준비 완료</button>
         </div>
       </div>
     </main>
     <a id="studio-home" href="https://www.geogame.co.kr/">← 홈화면으로 돌아가기</a>
+<dialog id="hint-dialog" aria-labelledby="hint-title"><h2 id="hint-title">초성 힌트</h2>
+<button id="h-on">ON</button><button id="h-off">OFF · 힌트 없이 진행</button><button id="h-cancel">돌아가기</button></dialog>
 <dialog id="gf-policy" aria-labelledby="gf-policy-title"><div class="head"><h2 id="gf-policy-title">개인정보 처리방침</h2><button id="gf-close" type="button" autofocus>닫기</button></div>
 <div class="copy" tabindex="0"><h3>1. 게임 내 정보 처리</h3>
 <p>온라인 대전과 교실 대전에서는 임시 플레이어 번호가 자동으로 부여됩니다. 실시간 경기 진행과 정답 판정을 위해 답변과 경기 기록이 Cloudflare 서버에서 처리됩니다. 교실은 개설 후 최대 2시간 동안 유지되며 종료 후 관련 정보는 삭제됩니다.</p>

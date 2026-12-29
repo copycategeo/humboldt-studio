@@ -102,6 +102,9 @@ const versus=(()=>{
   $('vs-pick').hidden=$('vs-ready').hidden=player<0;
   if(!next){
    $('vs-pick').disabled=m.ready[player]===true;
+   const hints=$('vs-hints');
+   hints.textContent=m.initials?'초성 ON':'초성 OFF';hints.disabled=m.fixed||player!==0||!!m.ready[0];
+   hints.title=m.fixed?'교실 개설자 설정':'1P 설정';
    const goal=$('vs-goal');
    goal.value=m.goal||1;goal.disabled=m.fixed||player!==0||!!m.ready[0];
    goal.title=m.fixed?'교실 개설자 설정':player===0?'경기 방식 선택':'방장 설정';
