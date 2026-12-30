@@ -271,7 +271,7 @@ function startSpecial(){
 function revealAnswer(name,defense=''){
  const country=document.createElement('strong');
  country.textContent=name;
- showInitials(false);$('feedback').replaceChildren('정답',country,...(defense?['· '+defense]:[]))
+ showConcept(false);showInitials(false);$('feedback').replaceChildren('정답',country,...(defense?['· '+defense]:[]))
 }
 function resolve() {
   hit = t;
@@ -341,6 +341,7 @@ function tick() {
     opponentIndex++;startRival();return
   }
   if(net.active)return net.tick();
+  showConcept(aiKorea&&aiConcept&&(state==="ask"||state==="wind"),cur);
   showInitials(aiInitials,aiLevel,t-round);
   if (paused || ["ready", "over","loading"].includes(state)) return;
   if(state==='intermission'){

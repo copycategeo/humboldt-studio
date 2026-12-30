@@ -46,7 +46,7 @@ const classroom=(()=>{
  }
  let selectedMode='duel';
  function rules(s){
-  const prefix=s.kr?'한국지도 · ':'세계지도 · ';
+  const prefix=s.kr?'한국지도 · 개념 '+(s.concept?'ON':'OFF')+' · ':'세계지도 · ';
   if(s.mode==='raid')return prefix+'선생님을 이겨라 · 체력 '+s.boss+' · '+levelNames[s.level];
   const levels=s.levels??[s.level];
   const name=s.mode==='duel'?'1P 난이도 선택':new Set(levels).size>1?'단계별 난이도':levelNames[levels[0]];
@@ -83,6 +83,7 @@ const classroom=(()=>{
   }
  }
  el('class-map').onchange=()=>{
+  el('class-concept-row').hidden=el('class-map').value!=='kr'
   levelOptions(el('class-level'),el('class-map').value==='kr')
   if(selectedMode==='cup')renderLevels()
  }
@@ -197,7 +198,7 @@ const classroom=(()=>{
   const uniform=el('class-hints').value==='1';
   options.initials=mode==='duel'?[uniform]:GEO_CUP_RULES.stages(size).map(s=>el('cup-plan').value==='fixed'?uniform:(customHints.get(s.name)??(s.level<2)));
   if(mode==='raid')Object.assign(options,{boss:+el('boss-hp').value,teacher:+el('boss-avatar').value,level,initials:[uniform]});
-  owner=await post('create',{mode,limit,kr:el('class-map').value==='kr',...options});remember();show()
+  owner=await post('create',{mode,limit,kr:el('class-map').value==='kr',concept:el('class-map').value==='kr'&&el('class-concept').value==='1',...options});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{
   current=await admit(owner.code);

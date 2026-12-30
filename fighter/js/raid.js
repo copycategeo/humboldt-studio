@@ -14,14 +14,14 @@ const RaidUI=(()=>{
     <div id="rguide"><em>협동 대전</em><h2>선생님을 <b>이겨라</b></h2>
     <p>학생들이 힘을 합쳐 선생님에게 도전하는 협동 대전입니다.<br>이 모드에서 필살기는 <b>피해 40</b>을 주며 <b>방어할 수 있습니다.</b></p>
     <div id="rcode"><span>교실 코드</span><strong>${s.code}</strong></div>
-    <div id="roptions">${s.kr?"한국지도":"세계지도"} · ${levelNames[s.level]}　·　초성 ${s.initials[0]?'ON':'OFF'}　·　120초</div>
+    <div id="roptions">${s.kr?"한국지도":"세계지도"} · ${levelNames[s.level]}　·　초성 ${s.initials[0]?'ON':'OFF'} ${s.kr?'· 개념 '+(s.concept?'ON':'OFF'):''} · 120초</div>
     <button id="rstart" hidden>경기 시작　▶</button><div id="rwaiting">선생님의 시작을 기다리는 중</div></div>
     <div id="rduo"><div id="rself"><img alt=""><span></span></div><div class="rteacher"><img alt=""><span>선생님　${ROSTER[s.teacher].name}　<b>HP ${s.boss}</b></span></div></div>
    </div>
    <div id="rbench"><div>참가 학생 <b id="rcount"></b></div><div id="rplayers"></div></div>
   </div>
   <div class="rbody"><div class="rquestion"><div class="rline">${s.kr?'표시된 지역은':'표시된 나라는'} 어디일까요?<b id="rsecs"></b></div>
-  <canvas id="rmap"></canvas>  <form id="rform"><input id="rans" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form><div id="rmsg"></div></div>
+  <div class="geo-concept" id="rconcept" hidden></div><canvas id="rmap"></canvas>  <form id="rform"><input id="rans" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form><div id="rmsg"></div></div>
   <div class="rfield"><div class="rhud"><div class="rline"><b id="rbname"></b><strong id="rtime"></strong><span id="rhp"></span></div><div class="rbar"><div></div></div><div class="renergy"><div></div></div></div>
   <div id="rscene"><img id="rhero" alt=""><img id="rboss" alt=""><span id="rbtag">선생님</span><span id="rhtag"></span><div id="rcall"></div></div>
   <div class="rbase"><b id="ralive"></b><span id="rme"></span></div></div>
@@ -145,6 +145,7 @@ const RaidUI=(()=>{
    if('you'in v){me=v.you;return}
    if(v.wrong){bad=clock()+600;return}
    const prev=m;m=v;offset=m.now-Date.now()
+   showConcept(s.kr&&s.concept&&['ask','wave'].includes(m.phase),quizRows(s.kr)[m.q],el('concept'))
    const mine=me===0?m.boss:m.team.find(p=>p.id===me),wait=m.phase==='wait',end=m.phase==='end',fresh=m.seq!==prev?.seq
    const act=mine&&mine.hp&&!mine.at&&(m.phase==='ask'||m.phase==='wave')
    el('id').textContent=me===0?'교사':me<0?'관전':name(me)

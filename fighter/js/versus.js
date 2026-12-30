@@ -105,6 +105,10 @@ const versus=(()=>{
    const hints=$('vs-hints');
    hints.textContent=m.initials?'초성 ON':'초성 OFF';hints.disabled=m.fixed||player!==0||!!m.ready[0];
    hints.title=m.fixed?'교실 개설자 설정':'1P 설정';
+   const concept=$('vs-concept');
+   concept.hidden=!m.kr;concept.disabled=hints.disabled;concept.title=hints.title;
+   concept.textContent=m.concept?'개념 ON':'개념 OFF';
+   concept.setAttribute('aria-pressed',String(!!m.concept));
    const goal=$('vs-goal');
    goal.value=m.goal||1;goal.disabled=m.fixed||player!==0||!!m.ready[0];
    goal.title=m.fixed?'교실 개설자 설정':player===0?'경기 방식 선택':'방장 설정';

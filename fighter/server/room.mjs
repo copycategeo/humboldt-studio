@@ -37,7 +37,7 @@ export class Room {
   if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
  staging(single){
-  const msg={staging:true,kr:!!this.kr,goal:this.goal,initials:this.initials,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
+  const msg={staging:true,kr:!!this.kr,concept:!!(this.kr&&this.concept),goal:this.goal,initials:this.initials,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
   if(single)this.send(single,msg);else this.broadcast(msg)
  }
  join(c,role,hero,label,onWin){
@@ -61,7 +61,9 @@ export class Room {
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(!this.s){
     if(typeof m?.kr==='boolean'&&!this.fixed&&seat===0&&!this.ready.has(0)){
-     if(!!this.kr!==m.kr){this.kr=m.kr;this.ready.clear();this.staging()}
+     if(!!this.kr!==m.kr){this.kr=m.kr;this.concept=false;this.ready.clear();this.staging()}
+    }else if(typeof m?.concept==='boolean'&&this.kr&&!this.fixed&&seat===0&&!this.ready.has(0)){
+     if(m.concept!==this.concept){this.concept=m.concept;this.ready.clear();this.staging()}
     }else if(typeof m?.initials==='boolean'&&!this.fixed&&seat===0&&!this.ready.has(0)){
      if(m.initials!==this.initials){this.initials=m.initials;this.ready.clear();this.staging()}
     }else if([1,2].includes(m?.goal)&&!this.fixed&&seat===0&&!this.ready.has(0)){
@@ -94,7 +96,7 @@ export class Room {
  begin(){
   this.ready.clear();this.deck=[];this.moves=[];
   this.arena=globalThis.GEO_ARENAS.pick(this.players.map(p=>p.hero),this.arena);
-  this.s={kr:!!this.kr,arena:this.arena,goal:this.goal,initials:this.initials,wins:[0,0],roundNo:1,level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
+  this.s={kr:!!this.kr,concept:!!(this.kr&&this.concept),arena:this.arena,goal:this.goal,initials:this.initials,wins:[0,0],roundNo:1,level:this.levels[0],questionSeconds:seconds[this.levels[0]],labels:this.players.map(p=>p.label),heroes:this.players.map(p=>p.hero),hp:[100,100],energy:[0,0],num:0,end:Date.now()+64000};
   this.update('ready',this.s.end-60000)
  }
  pick(a,size){

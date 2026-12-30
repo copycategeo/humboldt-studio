@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V129</title>
+    <title>GEO FIGHTER · V130</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
@@ -71,7 +71,7 @@
               >10.0초</small
             >
           </div>
-          <div class="rail"><div id="timebar"></div></div>
+          <div id="concept" class="geo-concept" hidden></div><div class="rail"><div id="timebar"></div></div>
           <canvas id="atlas" width="1024" height="1052"></canvas>
           <form id="answer">
             <div class="row">
@@ -118,7 +118,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V129
+        HUMBOLDT SQUID STUDIO　 /　 V130
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -151,6 +151,8 @@
           <button class="menu-choice" data-ai="1">보통<small>60개국</small></button>
           <button class="menu-choice" data-ai="2">어려움<small>90개국</small></button>
           <button class="menu-choice" data-ai="3">아주 어려움<small>120개국</small></button>
+          <button class="menu-choice" data-concept="1" hidden>ON <small>지역별 핵심 개념 표시</small></button>
+          <button class="menu-choice" data-concept="0" hidden>OFF <small>개념 힌트 끄기</small></button>
           <button class="menu-choice" data-cpu="0" hidden>쉬움</button>
           <button class="menu-choice" data-cpu="1" hidden>보통</button>
           <button class="menu-choice" data-cpu="2" hidden>어려움</button>
@@ -197,7 +199,7 @@
               <label id="boss-avatar-row" hidden>선생님 캐릭터<select id="boss-avatar"></select></label>
               <label id="class-level-label">문제 난이도<select id="class-level"><option value="0">쉬움 · 30개국</option><option value="1" selected>보통 · 60개국</option><option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option></select></label>
               <label id="cup-count-label">토너먼트 참가 인원(명)<input type="number" min="2" max="64" value="10" id="cup-size"></label>
-              <label id="class-hints-label">초성 힌트<select id="class-hints"><option value="0">끄기</option><option value="1">켜기</option></select></label>
+              <label id="class-concept-row" hidden>개념 힌트<select id="class-concept"><option value="0">끄기</option><option value="1">켜기</option></select></label><label id="class-hints-label">초성 힌트<select id="class-hints"><option value="0">끄기</option><option value="1">켜기</option></select></label>
               <label id="duel-goal-label">경기 방식<select id="duel-goal"><option value="1">단판제</option><option value="2">3판 2선승제</option></select></label>
               <label id="cup-goal-label">경기 방식<select id="cup-goal"><option value="0">준결승부터 3판 2선승제</option><option value="1">전체 단판제</option><option value="2">전체 3판 2선승제</option></select></label>
               <label id="cup-plan-label">문제 난이도<select id="cup-plan"><option value="stages">단계별 설정</option><option value="fixed">전체 동일</option></select></label>
@@ -296,7 +298,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V129</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V130</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -305,7 +307,7 @@
            <option value="0">쉬움 · 30개국</option>
            <option value="1" selected>보통 · 60개국</option>
            <option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option>
-          </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-hints" type="button" aria-haspopup="dialog">초성 OFF</button><button id="vs-ready">준비 완료</button>
+          </select><select id="vs-goal" aria-label="경기 방식"><option value="1">단판제</option><option value="2">3판 2선승제</option></select><button id="vs-hints" type="button" aria-haspopup="dialog">초성 OFF</button><button type="button" id="vs-concept" hidden>개념 OFF</button><button id="vs-ready">준비 완료</button>
         </div>
       </div>
     </main>

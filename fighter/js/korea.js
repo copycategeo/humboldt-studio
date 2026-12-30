@@ -1,4 +1,11 @@
 let aiKorea=false
+function showConcept(enabled,row,out=$('concept')){
+ const value=enabled&&row?KoreaQuiz.concepts[row[0]]||'':''
+ if(out.textContent===value)return
+ out.textContent=value
+ out.hidden=!value
+ if(out.id==="concept"&&mobileLayout)scheduleResize()
+}
 function quizRows(kr){return kr?KoreaQuiz.rows:duelCountries}
 function poolSize(i,kr){return kr?KoreaQuiz.counts[i]+'개 지역':(i+1)*30+'개국'}
 function levelOptions(box,kr){

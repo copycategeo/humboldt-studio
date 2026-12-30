@@ -287,6 +287,9 @@ const net=(()=>{
  $('vs-goal').onchange=e=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
  };
+ $('vs-concept').onclick=()=>{
+  if(staging?.kr&&seat===0&&!staging.fixed&&!staging.ready[0]&&socket?.readyState===1)socket.send(JSON.stringify({concept:!staging.concept}))
+ }
  $('vs-map').onchange=e=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({kr:e.target.value==='kr'}))
  }
@@ -353,7 +356,7 @@ const net=(()=>{
   stop();
   if(!cup&&local&&!publicMode&&classroom.session)watchRooms(version);
   msg.textContent=text;if(!active&&!board.hidden){$('cup-status').textContent=text;return}
-  if(active){disconnected=true;showInitials(false);$('answer').inert=true;entry.blur();hint(text);$('banner').hidden=false;$('banner').textContent='처음으로'}
+  if(active){disconnected=true;showConcept(false);showInitials(false);$('answer').inert=true;entry.blur();hint(text);$('banner').hidden=false;$('banner').textContent='처음으로'}
  }
  function connect(role){
   if(!local)return;
@@ -427,6 +430,7 @@ const net=(()=>{
   if(m.q!==undefined&&cur!==quizRows(m.kr)[m.q]||state==='ask'){
    cur=quizRows(m.kr)[m.q];map()
   }
+  showConcept(m.kr&&m.concept&&(state==='ask'||state==='wind'),cur);
   hud();
   if(state==='ready'){winAge=0;$('back').style.filter='';$('banner').hidden=true;$('banner').textContent='대전 준비';const a=$('atlas');a.getContext('2d').clearRect(0,0,a.width,a.height)}
   if(state==='ask'){hint('');if(seat>=0)focusInput()}

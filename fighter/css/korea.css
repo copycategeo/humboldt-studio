@@ -35,3 +35,12 @@
 .ka-side b{font-size:clamp(15px,1.5vw,28px)}
 @media(max-aspect-ratio:1/1){.ka-tools{flex-wrap:wrap}.ka-tools strong{width:100%}.ka-body{flex-direction:column}.ka-body canvas{height:0;width:100%}.ka-side{gap:5px;width:100%;max-height:26vh}.ka-side div{grid-template-columns:repeat(3,1fr)}}
 @media(max-height:500px){.ka-side{gap:4px}.ka-side div{grid-template-columns:1fr}}
+.geo-concept{background:#102840;color:#8df0df;font-weight:750;text-align:center;line-height:1.35;word-break:keep-all;text-wrap:balance;flex-shrink:0;padding:4px 6px}
+#concept{font-size:17px;height:32px}
+main:not(.mobile-layout) section>article:first-child:has(#concept:not([hidden])){grid-template-rows:33px 32px auto auto minmax(0,1fr)}
+main:not(.mobile-layout) article:has(#concept:not([hidden])) .label{height:33px;padding-top:3px;font-size:19px}
+.mobile-layout #concept,#rconcept{height:auto;font-size:clamp(11px,1.12vw,20px)}
+.mobile-layout #concept{padding:2px 3px}
+#class-settings #class-concept-row{grid-column:auto}
+#vs-actions #vs-concept{min-width:0}
+.mobile-layout #vs-actions:has(#vs-concept:not([hidden])) button{padding:0 4px;font-size:12px}
