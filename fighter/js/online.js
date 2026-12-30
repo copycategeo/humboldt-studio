@@ -296,7 +296,7 @@ const net=(()=>{
  const hintDialog=$('hint-dialog');
  $('vs-hints').onclick=()=>{
   if(!staging||seat!==0||staging.fixed||staging.ready[0])return;
-  $('h-on').textContent='ON · '+(staging.levels[0]===0?3:5)+'초 후 표시';
+  $('h-on').textContent='ON · 3초 후 표시';
   hintDialog.showModal();$(staging.initials?'h-on':'h-off').focus()
  };
  hintDialog.onkeydown=e=>{e.stopPropagation();if(['ArrowDown','ArrowUp'].includes(e.key)){

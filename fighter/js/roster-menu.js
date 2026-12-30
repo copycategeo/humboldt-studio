@@ -85,7 +85,7 @@ for(const b of $('ai-choice').querySelectorAll('[data-initial]'))b.onclick=()=>{
 };
 function formatStep(step){
  choiceStep=step;
- $('hint-delay').textContent=(aiLevel===0?3:5)+'초 후 표시';
+ $('hint-delay').textContent='3초 후 표시';
  $('ai-heading').textContent=['문제 난이도 선택','초성 힌트','개념 힌트','AI 난이도','경기 방식 선택'][step];
  const group=['ai','initial','concept','cpu','goal'][step];
  for(const b of $('ai-choice').querySelectorAll('[data-ai],[data-initial],[data-concept],[data-cpu],[data-goal]'))b.hidden=!(group in b.dataset);

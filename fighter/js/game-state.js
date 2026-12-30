@@ -167,7 +167,7 @@ function initialText(name){
 function showInitials(on,level,elapsed){
  const out=$('initials');
  if(on&&state==='wind'&&!special&&!blocked&&!out.hidden)return;
- if(!on||state!=='ask'||!cur||!(elapsed>=(level===0?3:5))){
+ if(!on||state!=='ask'||!cur||!(elapsed>=3)){
   if(!out.hidden){out.hidden=true;out.textContent=''}
   return
  }

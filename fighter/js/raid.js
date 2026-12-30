@@ -60,7 +60,7 @@ const RaidUI=(()=>{
    el('secs').textContent=['ask','wave'].includes(m.phase)?left.toFixed(1)+'초':''
    if(m.phase==='ready')el('call').textContent='READY  '+Math.ceil(left)
    const row=quizRows(s.kr)[m.q]
-   el('msg').textContent=m.phase==='result'?'정답　'+row[1].split('/')[0]:m.phase==='end'?'최종 순위 · 잠시 후 대기실로 이동합니다.':me<0?'관전 중':now<bad?'오답! 다시 입력하세요.':m.phase==='ask'&&s.initials[0]&&now-m.asked>=(s.level===0?3000:5000)?initialText(row[1]):''
+   el('msg').textContent=m.phase==='result'?'정답　'+row[1].split('/')[0]:m.phase==='end'?'최종 순위 · 잠시 후 대기실로 이동합니다.':me<0?'관전 중':now<bad?'오답! 다시 입력하세요.':m.phase==='ask'&&s.initials[0]&&now-m.asked>=3000?initialText(row[1]):''
   }
   const interval=setInterval(tick,100)
   function paint(){if(m?.q!=null&&!el('map').hidden)drawQuizMap(quizRows(s.kr)[m.q],el('map'),true)}
