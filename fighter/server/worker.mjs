@@ -49,10 +49,11 @@ export default {
    const data=await req.json().catch(()=>null);
    {
     if(!data||typeof data!=='object'||Array.isArray(data))return fail(400);
-    const {mode,limit=30}=data;
+    const {mode}=data,limit=mode==='duel'?(data.limit??30):64;
+    if(mode==='cup'&&(![0,1,2,3].includes(data.preLevel??0)||typeof (data.preHint??true)!=='boolean'))return fail(400);
     if(!['duel','cup','raid'].includes(mode))return fail(400);
     if(mode==='raid'&&(![100,200,300,500,700,1000,1500,2000].includes(data.boss)||!Number.isInteger(data.teacher)||data.teacher<0||data.teacher>8||![0,1,2,3].includes(data.level)))return fail(400);
-    const size=mode==='cup'?data.size:2,goal=mode==='duel'?data.goal:1,format=mode==='cup'?data.format:0;
+    const size=mode==='cup'?64:2,goal=mode==='duel'?data.goal:1,format=mode==='cup'?data.format:0;
     if(![1,2].includes(goal)||![0,1,2].includes(format))return fail(400);
     if(!Number.isInteger(limit)||limit<2||limit>100||!Number.isInteger(size)||size<2||size>Math.min(limit,64))return fail(400);
     const initials=data.initials??Array(mode==='cup'?Math.ceil(Math.log2(size)):1).fill(false);
@@ -65,7 +66,7 @@ export default {
     if(!allowed.ok)return allowed;
     for(let i=0;i<8;i++){
      const code=String(randomInt(100000,1000000));
-     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format+'&kr='+(data.kr===true?1:0)+'&concept='+(data.kr===true&&data.concept===true?1:0)+'&mode='+mode+(mode==='raid'?'&boss='+data.boss+'&teacher='+data.teacher+'&level='+data.level:'')+'&initials='+initials.map(Number).join('')+'&levels='+(levels||[]).join(''));
+     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&preLevel='+(mode==='cup'?data.preLevel??0:0)+'&preHint='+(data.preHint===false?0:1)+'&size='+size+'&goal='+goal+'&format='+format+'&kr='+(data.kr===true?1:0)+'&concept='+(data.kr===true&&data.concept===true?1:0)+'&mode='+mode+(mode==='raid'?'&boss='+data.boss+'&teacher='+data.teacher+'&level='+data.level:'')+'&initials='+initials.map(Number).join('')+'&levels='+(levels||[]).join(''));
      if(r.status!==409)return r
     }
     return fail(503)
@@ -85,7 +86,7 @@ export class Channel{
   this.seats=new Map();
   ctx.blockConcurrencyWhile(async()=>{
    this.session=await this.db.get('class');
-   if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format,this.session.levels??this.session.level,this.session.initials,!!this.session.kr,!!this.session.concept)}
+   if(this.session){this.session.limit??=30;this.session.size??=10;this.cup=new Cup(this.session.size,this.session.format,this.session.levels??this.session.level,this.session.initials,!!this.session.kr,!!this.session.concept,this.session.pre)}
    if(this.session)for(const c of ctx.getWebSockets()){
     const a=c.deserializeAttachment();
     if(c.readyState!==1||!a||a.epoch!==this.session.expires){c.close(4010,'expired');continue}
@@ -118,6 +119,7 @@ export class Channel{
  allocateNumber(){
   // Reserve active seats and identifiers still shown on tournament brackets.
   const used=new Set(Array.from(this.seats.values(),seat=>seat.serial));
+  for(const p of this.raid?.game.team||[])used.add(p.id);
   for(const p of this.cup.entrants)used.add(Number(p.label.slice(6)));
   const free=Array.from({length:100},(_,i)=>i+1).filter(n=>!used.has(n));
   if(free.length)return free[randomInt(free.length)];
@@ -129,6 +131,7 @@ export class Channel{
   if(!s||Date.now()>=this.deadline()||typeof data!=='string'||data.length>100)return c.close(4010,'expired');
   const existing=this.listeners.get(c);
   if(existing){
+   if(data==='leave'){existing.exiting=true;return}
    if(data!=='rooms'&&data!=='away')return;
    existing.listening=data==='rooms'&&s.mode!=='cup';this.remember(existing);
    if(existing.listening)this.pushRooms(existing);
@@ -136,9 +139,15 @@ export class Channel{
   }
   if(!this.pending.has(c))return c.close(4010,'expired');
   clearTimeout(this.pending.get(c));this.pending.delete(c);
+  if(data.startsWith('resume:')&&s.mode!=='duel'){
+   const seat=this.seats.get(data.slice(7));
+   if(!seat||!seat.hold)return c.close(4001,'expired');
+   clearTimeout(seat.hold);seat.hold=null;seat.c=c;
+   this.listeners.set(c,seat);this.remember(seat);return c.send('{"resumed":true}')
+  }
   const owner=data==='observe:'+s.ticket;
   if(!owner&&data!=='enter')return c.close(4001,'invalid');
-  if(!owner&&this.seats.size>=s.limit)return c.close(4020,'full');
+  if(!owner&&this.seats.size+Number(this.cup.entrants.some(p=>p.admin))>=s.limit)return c.close(4020,'full');
   const token=owner?s.ticket:crypto.randomUUID();
   const seat={owner,token,c,serial:owner?null:this.allocateNumber(),victories:0,epoch:s.expires,game:null,listening:false};
   this.listeners.set(c,seat);this.remember(seat);
@@ -147,22 +156,27 @@ export class Channel{
    delete s.unusedUntil;
    await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
   }
-  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,mode:s.mode,kr:!!s.kr,concept:!!s.concept,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
+  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,started:s.mode==='cup'?!!this.cup.rounds.length:s.mode==='raid'&&!!this.raid&&this.raid.game.phase!=='wait',expires:s.expires,mode:s.mode,kr:!!s.kr,concept:!!s.concept,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
  }
  webSocketClose(c){
   clearTimeout(this.pending.get(c));this.pending.delete(c);this.connections.delete(c);
   const seat=this.listeners.get(c);this.listeners.delete(c);
-  if(seat&&!seat.owner&&this.seats.delete(seat.token))this.changed();
-  if(seat?.game?.readyState===1)seat.game.close(4010,'left');
+  const keep=seat&&this.session&&this.session.mode!=='duel'&&!seat.removed&&!seat.exiting;
+  if(seat&&!seat.owner){
+   if(keep)seat.hold=setTimeout(()=>{if(seat.c===c&&this.seats.delete(seat.token))this.changed()},15000);
+   else if(this.seats.delete(seat.token))this.changed()
+  }
+  if(seat?.game?.readyState===1)seat.game.close(keep?4011:4010,'left');
   if(c.readyState===2)try{c.close(1000,'closed')}catch{}
  }
  webSocketError(c){this.webSocketClose(c)}
  async end(){
-  this.raid?.close();this.raid=null;this.session=null;
+  this.cup.close();this.raid?.close();this.raid=null;this.session=null;
   for(const c of this.connections)try{c.close(4010,'ended')}catch{}
   clearTimeout(this.flush);this.flush=null;
   for(const timer of this.pending.values())clearTimeout(timer);
   this.pending.clear();this.listeners.clear();
+  for(const seat of this.seats.values())clearTimeout(seat.hold);
   this.seats.clear();this.connections.clear();this.rooms.clear();this.cup=new Cup();
   await Promise.all([this.db.deleteAlarm(),this.db.deleteAll()])
  }
@@ -184,9 +198,10 @@ export class Channel{
    const initials=Array.from(url.searchParams.get('initials')||'',v=>v==='1');
    const kr=url.searchParams.get('kr')==='1';
    const concept=kr&&url.searchParams.get('concept')==='1';
-   this.cup=new Cup(size,format,levels??1,initials,kr,concept);
+   const pre={level:+url.searchParams.get('preLevel'),initials:url.searchParams.get('preHint')==='1'};
+   this.cup=new Cup(size,format,levels??1,initials,kr,concept,pre);
    const extra=mode==='raid'?{boss:+url.searchParams.get('boss'),teacher:+url.searchParams.get('teacher'),level:+url.searchParams.get('level')}:{};
-   const session=this.session={...extra,mode,kr,concept,levels,initials,goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
+   const session=this.session={...extra,pre,mode,kr,concept,levels,initials,goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
    await Promise.all([this.db.put('class',session),this.db.setAlarm(session.unusedUntil)]);
    return reply(session)
   }
@@ -204,7 +219,7 @@ export class Channel{
   }
   if(path==='/duel/status'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
-   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,entered:this.cup.entrants.length,started:!!this.cup.rounds.length,mode:s.mode,kr:!!s.kr,concept:!!s.concept,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
+   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,entered:s.mode==='raid'?this.raid?.game.team.length??0:this.cup.entrants.length,started:!!this.cup.rounds.length,mode:s.mode,kr:!!s.kr,concept:!!s.concept,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
   }
   if(path==='/duel/end'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
@@ -232,11 +247,18 @@ export class Channel{
    const seat=this.seats.get(d?.ticket);
    if(!seat&&!(d?.ticket===s.ticket&&a.role==='watch'))return c.close(4001,'invalid');
    if(seat){
+    if(seat.hold||seat.removed)return c.close(4001,'offline');
+    if(s.mode!=='duel')c.removePlayer=()=>{seat.removed=true;this.seats.delete(seat.token);if(seat.c.readyState===1)seat.c.close(4006,'removed')};
     if(seat.game?.readyState===1)return c.close(4001,'busy');
     seat.game=c;
     c.addEventListener('close',()=>{if(seat.game===c){seat.game=null;this.changed()}})
    }
    const {role,code,hero}=a;
+   if(!seat&&code==='TOUR00'){
+    const parent=[...this.listeners.values()].find(v=>v.owner&&v.c.readyState===1);
+    if(!parent||parent.game?.readyState===1)return c.close(4001,'owner');
+    parent.game=c
+   }
    if(code==='RAID00'){
     joined=true
     if(!seat){const parent=[...this.listeners.values()].find(v=>v.owner&&v.c.readyState===1);if(!parent)return c.close(4001,'owner');parent.game=c}
@@ -245,7 +267,7 @@ export class Channel{
    const label=role==='watch'?'관전자':'Player'+String(seat.serial).padStart(2,'0');
    joined=true;
    if(url.searchParams.get('stream')==='1')compact.add(c);
-   if(code==='TOUR00')return this.cup.join(c,role,hero,label,!seat);
+   if(code==='TOUR00')return this.cup.join(c,!seat&&d.participate?'join':role,hero,seat?label:'선생님',!seat,()=>this.seats.size<s.limit,d.ticket);
    if(!this.rooms.has(code)&&role==='host'){
     const r=new Room(()=>{if(this.rooms.get(code)===r){this.rooms.delete(code);this.changed()}});
     r.onRoster=()=>this.changed();r.kr=!!s.kr;r.concept=!!s.concept;r.initials=!!s.initials?.[0];r.goal=s.goal||1;r.fixed=true;r.maxClients=s.limit+1;this.rooms.set(code,r)

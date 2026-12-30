@@ -9,7 +9,7 @@ export function standings(members){
  return Array.from(members,m=>[m.serial,m.victories||0]).sort((a,b)=>b[1]-a[1]||a[0]-b[0])
 }
 export class Room {
- constructor(empty=()=>{}){this.initials=false;this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false}
+ constructor(empty=()=>{}){this.initials=false;this.goal=1;this.fixed=false;this.empty=empty;this.clients=new Set();this.players=[];this.ready=new Set();this.levels=[1,1];this.closed=false;this.rosterVersion=0}
  send(c,msg){if(c.readyState===1)c.send(JSON.stringify(msg))}
  broadcast(msg){
   const text=JSON.stringify(msg);
@@ -34,10 +34,11 @@ export class Room {
    c.send(delta)
   }
   this.lastFrame=JSON.parse(text);
-  if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
+  if(phase==='over'&&this.isDuel)this.timer=setTimeout(()=>this.waiting(),3000);
+  else if(until)this.timer=setTimeout(()=>this.advance(),Math.max(1,until-Date.now()))
  }
  staging(single){
-  const msg={staging:true,kr:!!this.kr,concept:!!(this.kr&&this.concept),goal:this.goal,initials:this.initials,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
+  const msg={staging:true,rosterVersion:this.rosterVersion,kr:!!this.kr,concept:!!(this.kr&&this.concept),goal:this.goal,initials:this.initials,fixed:this.fixed,levelFixed:!!this.levelFixed,levels:this.levels,heroes:this.players.map(p=>p.hero),labels:this.players.map(p=>p.label),ready:this.players.map((p,i)=>this.ready.has(i)),now:Date.now(),arrived:this.arrived};
   if(single)this.send(single,msg);else this.broadcast(msg)
  }
  join(c,role,hero,label,onWin){
@@ -45,8 +46,9 @@ export class Room {
    c.close(4001,'unavailable');return
   }
   this.clients.add(c);
+  this.isDuel=true;
   const seat=role==='watch'?-1:this.players.length;
-  if(seat>=0){this.players.push({c,hero,label,onWin});this.onRoster?.()}
+  if(seat>=0){this.rosterVersion++;this.players.push({c,hero,label,onWin});this.onRoster?.()}
   this.send(c,{seat,label});
   if(this.s)this.sync(c);
   else{
@@ -57,9 +59,17 @@ export class Room {
   c.addEventListener('message',e=>{
    if(this.closed||typeof e.data!=='string'||e.data.length>250)return;
    if(e.data==='ping'){this.send(c,{pong:1});return}
+   const seat=this.players.findIndex(p=>p.c===c);
    if(seat<0)return;
    let m;try{m=JSON.parse(e.data)}catch{return}
    if(!this.s){
+    if(m?.kick===true){
+     if(seat===0&&this.players.length===2&&m.version===this.rosterVersion){
+      const target=this.players[1].c;
+      this.depart(target);target.close(4006,'removed')
+     }
+     return
+    }
     if(typeof m?.kr==='boolean'&&!this.fixed&&seat===0&&!this.ready.has(0)){
      if(!!this.kr!==m.kr){this.kr=m.kr;this.concept=false;this.ready.clear();this.staging()}
     }else if(typeof m?.concept==='boolean'&&this.kr&&!this.fixed&&seat===0&&!this.ready.has(0)){
@@ -81,13 +91,34 @@ export class Room {
     }
     return
    }
-   if(m?.again&&this.s.phase==='over'){
-    this.ready.add(seat);if(this.ready.size===2)this.begin();return
-   }
+
    if(typeof m?.answer==='string')this.answer(seat,m)
   });
-  c.addEventListener('close',()=>{this.clients.delete(c);if(seat>=0)this.close(4002)});
-  c.addEventListener('error',()=>{if(seat>=0)this.close(4002)})
+  c.addEventListener('close',()=>this.depart(c));
+  c.addEventListener('error',()=>this.depart(c))
+ }
+ depart(c){
+  if(!this.clients.delete(c)||this.closed)return;
+  const i=this.players.findIndex(p=>p.c===c);
+  if(i<0)return;
+  if(this.s&&this.s.phase!=='over'&&!this.s.wins.includes(this.goal))return this.close(4002);
+  this.players.splice(i,1);
+  if(!this.players.length)return this.close(4002);
+  this.waiting()
+ }
+ waiting(){
+  if(this.closed)return;
+  clearTimeout(this.timer);
+  if(this.s?.wins.indexOf(this.goal)===1&&this.players.length===2)this.players.reverse();
+  this.s=null;this.lastFrame=null;this.ready.clear();this.rosterVersion++;
+  this.arrived=Date.now();
+  for(const c of [...this.clients]){
+   const seat=this.players.findIndex(p=>p.c===c);
+   if(seat<0){this.clients.delete(c);if(c.readyState===1)c.close(4007,'lobby');continue}
+   this.send(c,{seat,label:this.players[seat].label})
+  }
+  this.onRoster?.();this.staging();
+  this.timer=setTimeout(()=>this.close(4003),600000)
  }
  close(code){
   if(this.closed)return;this.closed=true;clearTimeout(this.timer);this.empty();

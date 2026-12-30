@@ -245,7 +245,7 @@ function paintTechnique(state,behind){
  const fade=n===4?.54:id===1&&n===2?.33:id===3&&n===0?.38:.24;
  const alpha=end?1-smooth((dt-(id===3&&n===0?.22:0))/(id===3&&n===0?.16:fade)):custom||id===8?1:smooth(v/.16);
  if(alpha<=0)return;
- fx=c;fx.save();fx.translate(p.base,0);fx.scale(p.dir,1);fx.globalAlpha*=alpha;
+ fx=state.context||c;fx.save();fx.translate(p.base,0);fx.scale(p.dir,1);fx.globalAlpha*=alpha;
  techniques[id]({...state,n,x:Math.abs(impact-p.base),y:height,v,behind,alpha:1});
  fx.restore();
 }

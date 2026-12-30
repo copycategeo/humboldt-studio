@@ -3,7 +3,7 @@ import '../data/korea.js';
 import '../data/countries.js';
 import '../data/raid-engine.js';
 export class Raid{
- constructor(s){this.clients=new Map();this.game=new GeoRaid(s,m=>this.broadcast(m))}
+ constructor(s){this.grace=new Map();this.clients=new Map();this.game=new GeoRaid(s,m=>this.broadcast(m))}
  broadcast(m){
   // Batch simultaneous responses, sending one snapshot to all clients.
   this.frame=m
@@ -16,18 +16,35 @@ export class Raid{
  join(c,owner,seat,hero,watch){
   if(owner&&this.teacher?.readyState===1)return c.close(4001,'busy')
   if(owner)this.teacher=c
-  const id=owner?0:!watch&&this.game.join(seat.serial,hero)?seat.serial:-1
+  const who=owner?0:seat.serial
+  const pending=this.grace.get(who)
+  const id=owner?0:pending&&pending.token===seat.token?who:!watch&&this.game.join(who,hero)?who:-1
+  if(id>=0&&pending){
+   clearTimeout(pending.timer);this.grace.delete(id)
+   if(owner)this.game.resume()
+  }
   this.clients.set(c,id);c.send(JSON.stringify({you:id}));this.game.push()
   c.addEventListener('message',e=>{
    if(!this.clients.has(c)||id<0)return
    let m;try{m=JSON.parse(e.data)}catch{return}
+   if(owner&&m?.stop&&this.game.phase!=='end'&&this.game.phase!=='wait')return this.game.finish('선생님이 경기를 종료했습니다.')
+   if(owner&&m?.kick&&this.game.phase==='wait'){
+    for(const [client,n] of this.clients)if(n===m.kick&&n>0){
+     this.clients.delete(client);this.game.leave(n);client.removePlayer?.();client.close(4006,'removed');break
+    }
+    return
+   }
    if(owner&&m?.start===true)return this.game.start()
    if(this.game.answer(id,m?.seq,m?.answer)===false&&c.readyState===1)c.send('{"wrong":true}')
   })
   c.addEventListener('close',()=>{
    if(!this.clients.delete(c))return
-   if(id>=0)this.game.leave(id)
+   if(id<0)return
+   if(['wait','end'].includes(this.game.phase))return this.game.leave(id)
+   if(owner)this.game.pause()
+   const timer=setTimeout(()=>{this.grace.delete(id);this.game.leave(id)},15000)
+   this.grace.set(id,{timer,token:seat?.token})
   })
  }
- close(){clearTimeout(this.game.timer);clearTimeout(this.flush);this.clients.clear()}
+ close(){for(const p of this.grace.values())clearTimeout(p.timer);this.grace.clear();clearTimeout(this.game.timer);clearTimeout(this.flush);this.clients.clear()}
 }

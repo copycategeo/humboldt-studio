@@ -75,8 +75,20 @@ function combatSprite(id,f,x,y,dir,angle=0,alpha=1){
  if(angle){c.translate(0,-105);c.rotate(angle);c.translate(0,105);}
  drawHero(c,id,f,dir);c.restore();
 }
+let remoteDensity=0;
 function draw(){
  const target=$('fight');
+ const mobileDuel=mobileLayout&&net.active;
+ if(mobileDuel){
+  // Keep the same backing store throughout the duel, including keyboard transitions.
+  if(!artReady())return;
+  if(!remoteDensity){
+   const scene=$('scene');
+   if(!scene.clientWidth||!scene.clientHeight)return;
+   remoteDensity=Math.min(2,Math.max(1,Math.ceil(scene.clientWidth*(window.devicePixelRatio||1)*4/1010)/4));
+  }
+  fightDensity=remoteDensity;
+ }
  if(!fightDensity){
   const rect=$('stage').getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   fightDensity=Math.min(2.5,Math.max(1,Math.ceil(Math.max((rect.width-2)/1010,(rect.height-2)/752)*dpr*4)/4));
@@ -123,6 +135,7 @@ function draw(){
  }
  if(focus>0)closingFocus(impact,height,dirA,focus);
  if(end)impactShade(impact,height,age,dirA,profile);
+ const idleTime=mobileDuel?performance.now()/1000:t;
  const poses=[];
  for(let i of [0,1]){
   const id=fighterIDs[i],atk=i===who,dir=i?-1:1,base=i?728:282;
@@ -193,7 +206,7 @@ function draw(){
  }
  for(let i of action?[1-who,who]:[0,1]){
   const p=poses[i];
-  if(p.idle){drawIdle(i,p.base,t);continue;}
+  if(p.idle){drawIdle(i,p.base,idleTime);continue;}
   releaseStance(i);
   const {id,f,x,y,dir,angle,atk}=p;
   if(!atk&&end&&!blocked)dust(x,(dt-(ko?.51:heavy?.43:.14))/.26,dir,heavy||ko?1.15:.65);

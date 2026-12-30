@@ -60,10 +60,10 @@ function rushTrail(p,profile,dt,end){
  }
  fx.restore();dust(p.base-p.dir*49,v*.93,-p.dir,.85);
 }
-function rushEdge({p,profile,dt,end,height}){
+function rushEdge({p,profile,dt,end,height,context=c}){
  if(p.flight<.32||dt>.112)return;
  const id=p.id,v=p.flight,[accent,light]=showColors[id];
- fx=c;fx.save();fx.translate(p.x,0);fx.scale(p.dir,1);
+ fx=context;fx.save();fx.translate(p.x,0);fx.scale(p.dir,1);
  fx.globalAlpha=smooth((v-.32)/.23)*(1-smooth(dt/.106));
  const x=profile.rush[1],y=height;
  halo(x-24,y,92,accent,.69);

@@ -1,6 +1,6 @@
 const RaidUI=(()=>{
  function open(s,hero,watch,back){
-  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel/RAID00?class='+s.code+'&role='+(watch?'watch':'join')+'&hero='+hero)
+  const ws=classroom.transport((location.protocol==='https:'?'wss://':'ws://')+location.host+'/duel/RAID00?class='+s.code+'&role='+(watch?'watch':'join')+'&hero='+hero)
   const ui=mount(s,m=>{if(ws.readyState===1)ws.send(JSON.stringify(m))},()=>{ws.onclose=null;ws.close();back()})
   ws.onopen=()=>ws.send(JSON.stringify({ticket:s.ticket}))
   ws.onmessage=e=>ui.receive(JSON.parse(e.data))
@@ -8,7 +8,7 @@ const RaidUI=(()=>{
  }
  function mount(s,send,exit){
   const root=document.createElement('dialog');root.id='raid';root.className='iswait';
-  root.innerHTML=`<div class="rtop"><strong>GEO <i>FIGHTER</i></strong><b>선생님을 이겨라</b><span id="rid"></span><button id="rleave">← 돌아가기</button></div>
+  root.innerHTML=`<div class="rtop"><strong>GEO <i>FIGHTER</i></strong><b>선생님을 이겨라</b><span id="rid"></span><button id="rstop" hidden>경기 종료</button><button id="rleave">← 돌아가기</button></div>
   <div id="rsetup">
    <div id="rstage">
     <div id="rguide"><em>협동 대전</em><h2>선생님을 <b>이겨라</b></h2>
@@ -18,15 +18,18 @@ const RaidUI=(()=>{
     <button id="rstart" hidden>경기 시작　▶</button><div id="rwaiting">선생님의 시작을 기다리는 중</div></div>
     <div id="rduo"><div id="rself"><img alt=""><span></span></div><div class="rteacher"><img alt=""><span>선생님　${ROSTER[s.teacher].name}　<b>HP ${s.boss}</b></span></div></div>
    </div>
-   <div id="rbench"><div>참가 학생 <b id="rcount"></b></div><div id="rplayers"></div></div>
+   <div id="rbench"><div>현재 참가 <b id="rcount"></b></div><div id="rplayers"></div></div>
   </div>
   <div class="rbody"><div class="rquestion"><div class="rline">${s.kr?'표시된 지역은':'표시된 나라는'} 어디일까요?<b id="rsecs"></b></div>
-  <canvas id="rmap"></canvas>  <div class="geo-concept" id="rconcept" hidden></div><div id="rmsg"></div><form id="rform"><input id="rans" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form></div>
+  <canvas id="rmap"></canvas>  <div class="geo-concept" id="rconcept" hidden></div><div id="rmsg"></div><form id="rform"><input id="rans" type="text" inputmode="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form></div>
   <div class="rfield"><div class="rhud"><div class="rline"><b id="rbname"></b><strong id="rtime"></strong><span id="rhp"></span></div><div class="rbar"><div></div></div><div class="renergy"><div></div></div></div>
   <div id="rscene"><img id="rhero" alt=""><img id="rboss" alt=""><span id="rbtag">선생님</span><span id="rhtag"></span><div id="rcall"></div></div>
   <div class="rbase"><b id="ralive"></b><span id="rme"></span></div></div>
   <div class="rranks"><div class="rline"><b>공격 기여도</b><small>누적 피해</small></div><div id="rlist"></div></div></div>`
   document.body.append(root);root.showModal()
+  function displayPose(node,path){
+   if(node.getAttribute('src')!==path)node.src=path
+  }
   const el=id=>root.querySelector('#r'+id),img=(id,i)=>GEOGRAPHER_ART[id].frames[i]
   el('concept').hidden=!(s.kr&&s.concept)
   const name=id=>'PLAYER '+String(id).padStart(2,'0')
@@ -40,12 +43,18 @@ const RaidUI=(()=>{
    self.hidden=me<=0||!mine
    if(!self.hidden){self.querySelector('img').src=img(mine.hero,0);self.querySelector('span').textContent='나　'+ROSTER[mine.hero].name}
    el('waiting').hidden=me===0
-   el('count').textContent=m.team.length+' / '+s.limit
-   el('players').innerHTML=m.team.map(p=>`<span class="${p.id===me?'mine':''}"><img src="${img(p.hero,0)}" alt="">${name(p.id)}${p.id===me?' (나)':''}</span>`).join('')||'학생 입장 대기 중'
+   el('count').textContent=m.team.length+'명'
+   el('players').innerHTML=m.team.map(p=>`<span class="${p.id===me?'mine':''}"><img src="${img(p.hero,0)}" alt="">${name(p.id)}${p.id===me?' (나)':''}${me===0?'<button data-remove="'+p.id+'">강퇴</button>':''}</span>`).join('')||'학생 입장 대기 중'
   }
+  el('players').onclick=e=>{
+   const id=Number(e.target.dataset.remove)
+   if(me===0&&id&&confirm(name(id)+' 참가자를 내보낼까요?'))send({kick:id})
+  }
+  el('stop').onclick=()=>{if(me===0&&confirm('경기를 종료할까요?'))send({stop:true})}
   const clock=()=>Date.now()+offset
   function tick(){
    if(!m||closed)return
+   if(m.paused){el('call').textContent='선생님 재접속 대기 중';return}
    const now=clock(),left=Math.max(0,(m.until-now)/1000)
    el('time').textContent=m.phase==='wait'||m.phase==='ready'?'120':m.phase==='end'?'종료':Math.max(0,Math.ceil((m.end-now)/1000))
    el('secs').textContent=['ask','wave'].includes(m.phase)?left.toFixed(1)+'초':''
@@ -59,16 +68,62 @@ const RaidUI=(()=>{
   // Only confirmed damage changes trigger an entrance. Server snapshots can merge multiple hits.
   const scene=el('scene'),queue=[],preloaded=new Map()
   let side=0,animationTimer,amount=0,lastHit=-Infinity
-  const strike=p=>p.special?[7,5,6,5,7,6,7,7,7][p.hero]:[4,6,4,4,4,3,5,4,4][p.hero]
-  function prepare(hero){
-   if(preloaded.has(hero))return
-   const frames=[false,true].map(special=>{const im=new Image();im.src=img(hero,strike({hero,special}));return im})
-   preloaded.set(hero,frames)
+  // Reuse the duel poses and effect painters, with one clock per attacker.
+  const actions=new Map()
+  function prepare(id){
+   if(!preloaded.has(id))preloaded.set(id,warmGroup(id))
+  }
+  warmGroup(-1);prepare(s.teacher)
+  function attack(p,target,dir,ms,guest=false){
+   const id=p.hero,profile=attackProfile(id,(m.seq+p.id)%4,p.special)
+   const layer=document.createElement('canvas'),g=layer.getContext('2d')
+   layer.className='raidMotion';scene.insertBefore(layer,el('rbtag'))
+   const start=performance.now(),contact=guest ? .62 : .72
+   let raf
+   function stop(){
+    cancelAnimationFrame(raf);layer.remove();target.style.visibility=''
+    actions.delete(target)
+   }
+   actions.get(target)?.();actions.set(target,stop)
+   function frame(now){
+    const u=Math.max(0,(now-start)/ms)
+    if(u>=1||closed||!target.isConnected)return stop()
+    raf=requestAnimationFrame(frame)
+    const w=scene.clientWidth,h=scene.clientHeight
+    if(!w||!h||!readyArt.has(id))return
+    const scale=Math.min(devicePixelRatio||1,1.5,1200/w)
+    if(layer.width!==Math.round(w*scale)||layer.height!==Math.round(h*scale)){
+     layer.width=Math.round(w*scale);layer.height=Math.round(h*scale)
+    }
+    const solo=scene.classList.contains('rsolo')
+    const base=guest ? (dir>0 ? .22 : .81) : solo ? .5 : dir>0 ? .245 : .755
+    const floor=h*(solo&&!guest?.89:.9)
+    const size=Math.min(h*(guest?.35:solo?.65:.57)/ROSTER[id].height,w*(guest?.28:.39)/270)
+    const center=guest?.5:solo?(dir>0?.91:.09):dir>0?.755:.245
+    const impact=(center-base)*w/size-dir*45
+    const end=u>=contact,dt=Math.max(0,(u-contact)/(1-contact))*(p.special?.8:.49)
+    const left=profile.wind*clamp(1-u/contact)
+    const pose={id,base:0,dir,atk:true,...attackPose(profile,0,dir,impact,left,end,dt)}
+    if(!spriteReady(heroFrames[id][pose.f]))return
+    const state={p:pose,profile,left,end,dt,impact,height:profile.y,blocked:false,context:g}
+    const slide=guest?dir*w*.31*(smooth(u/.24)-smooth((u-.78)/.22)-1):0
+    g.resetTransform();g.clearRect(0,0,layer.width,layer.height)
+    g.setTransform(scale*size,0,0,scale*size,(w*base+slide)*scale,(floor-642*size)*scale)
+    const previousFx=fx
+    try{
+     if(readyArt.has(-1))paintTechnique(state,true)
+     g.save();g.translate(pose.x,pose.y);g.scale(dir,1);drawHero(g,id,pose.f);g.restore()
+     if(readyArt.has(-1))paintTechnique(state,false)
+     target.style.visibility='hidden'
+    }finally{fx=previousFx}
+   }
+   raf=requestAnimationFrame(frame)
   }
   function element(cls,parent=scene){
    const node=document.createElement('div');node.className=cls;parent.append(node);return node
   }
   function resetHits(){
+   for(const cancel of actions.values())cancel()
    clearTimeout(animationTimer);animationTimer=null;queue.length=0;amount=0;lastHit=-Infinity
    scene.querySelectorAll('.transient').forEach(n=>n.remove())
   }
@@ -90,8 +145,8 @@ const RaidUI=(()=>{
     total+=damage
     if(!own){
      const actor=temporary('raidActor '+which,ms)
-     const sprite=new Image();sprite.src=img(p.hero,strike(p));sprite.alt=''
-     const tag=document.createElement('span');tag.textContent=name(p.id);actor.append(sprite,tag)
+     const sprite=new Image();sprite.src=img(p.hero,0);sprite.alt=''
+     const tag=document.createElement('span');tag.textContent=name(p.id);actor.append(sprite,tag);attack(p,sprite,right?-1:1,ms,true)
     }
     temporary('raidFlash '+(own?'personal':which)+(p.special?' special':''),ms)
    }
@@ -148,40 +203,101 @@ const RaidUI=(()=>{
    const prev=m;m=v;offset=m.now-Date.now()
    showConcept(s.kr&&s.concept&&['ask','wave'].includes(m.phase),quizRows(s.kr)[m.q],el('concept'))
    const mine=me===0?m.boss:m.team.find(p=>p.id===me),wait=m.phase==='wait',end=m.phase==='end',fresh=m.seq!==prev?.seq
-   const act=mine&&mine.hp&&!mine.at&&(m.phase==='ask'||m.phase==='wave')
+   el('stop').hidden=me!==0||wait||end
+   const act=!m.paused&&mine&&mine.hp&&!mine.at&&(m.phase==='ask'||m.phase==='wave')
    el('id').textContent=me===0?'교사':me<0?'관전':name(me)
    el('setup').hidden=!wait;root.classList.toggle('iswait',wait);if(wait)lobby(mine);el('map').hidden=wait
    el('start').hidden=me!==0;el('start').disabled=!m.team.length
    el('form').hidden=wait||end||!mine||!mine.hp
-   el('ans').readOnly=!act;el('form').querySelector('button').disabled=!act
-   if(fresh){resetHits();bad=0;el('ans').value='';paint();if(act)el('ans').focus({preventScroll:true})}
+   canAnswer=!!act
+   input.readOnly=!act&&!touchInput()
+   submitButton.disabled=!act
+   if(!act)input.value=''
+   if(el('form').hidden&&document.activeElement===input)input.blur()
+   if(fresh){resetHits();bad=0;el('ans').value='';paint();if(act&&!touchInput())input.focus({preventScroll:true})}
    el('hp').textContent=m.boss.hp+' / '+s.boss
    root.querySelector('.rbar div').style.width=m.boss.hp/s.boss*100+'%'
    root.querySelector('.renergy div').style.width=m.boss.energy+'%'
    const own=me>0&&mine
    el('hero').hidden=!own;el('scene').classList.toggle('rsolo',!own)
-   if(!own)for(const p of m.team)prepare(p.hero)
+   if(own)prepare(mine.hero);else for(const p of m.team)prepare(p.hero)
    el('htag').hidden=!own
    el('htag').textContent=own?name(me)+'　나':''
-   el('boss').src=img(s.teacher,!m.boss.hp?11:m.phase==='wave'?4:0)
-   if(own)el('hero').src=img(mine.hero,!mine.hp?11:mine.pending||mine.outcome?.startsWith('적중')?strike(mine):mine.outcome==='방어 성공'?8:mine.outcome?.startsWith('피격')?9:0)
+   displayPose(el('boss'),img(s.teacher,!m.boss.hp?fallenFrame(s.teacher):0))
+   if(own)displayPose(el('hero'),img(mine.hero,!mine.hp?fallenFrame(mine.hero):mine.outcome==='방어 성공'?(motionOf(mine.hero)?.guard[1]??8):mine.outcome?.startsWith('피격')?(motionOf(mine.hero)?.hit[0]??9):0))
+   if(own&&mine.pending&&!prev?.team.find(p=>p.id===me)?.pending)attack(mine,el('hero'),1,1320)
+   if(m.phase==='wave'&&prev?.phase!=='wave'){
+    if(own&&mine.outcome==='선생님 방어')actions.get(el('hero'))?.()
+    attack(m.boss,el('boss'),-1,1320)
+   }
    showHits(prev,own)
    el('call').textContent=end?m.result:wait?'':own&&!mine.hp?'KO · 관전 중':m.phase==='wave'?(m.boss.special?'필살기!':'광역 공격!'):own&&mine.outcome?.startsWith('피격')?mine.outcome:''
-   el('alive').textContent=(wait?'참가 ':'생존 ')+m.team.filter(p=>p.hp&&p.online).length+' / '+(wait?s.limit:m.team.length)+'명'
+   el('alive').textContent=wait?'현재 참가 '+m.team.length+'명':'생존 '+m.team.filter(p=>p.hp&&p.online).length+' / '+m.team.length+'명'
    el('me').textContent=own?'내 체력 '+mine.hp+' · 기력 '+mine.energy:wait?'학생 입장 대기 중':'선생님 기력 '+m.boss.energy
    if(!wait)ranking()
    tick()
   }
   el('start').onclick=()=>send({start:true})
-  el('form').onsubmit=e=>{e.preventDefault();const a=el('ans');if(!a.readOnly&&a.value.trim()){send({answer:a.value,seq:m.seq});a.value='';a.focus()}}
-  root.onkeydown=e=>{e.stopPropagation();if(e.isComposing&&e.key==='Enter')e.preventDefault()}
-  function destroy(){closed=true;resetHits();clearInterval(interval);resize.disconnect();root.close();root.remove()}
+  const form=el('form'),input=el('ans'),submitButton=form.querySelector('button')
+  if(touchInput())input.placeholder=s.kr?'터치하여 시·군 입력':'터치하여 국가명 입력'
+  let canAnswer=false,composing=false,compositionSeq
+  // Mobile IMEs need a direct user gesture. Keep the editable node mounted across questions.
+  function activate(){
+   if(!touchInput()||form.hidden)return
+   input.focus({preventScroll:true})
+   try{navigator.virtualKeyboard?.show()}catch{}
+  }
+  input.addEventListener('click',activate)
+  form.addEventListener('click',e=>{if(e.target===form)activate()})
+  input.oncompositionstart=()=>{composing=true;compositionSeq=m.seq}
+  input.oncompositionend=()=>{composing=false;if(compositionSeq!==m.seq||!canAnswer)input.value=''}
+  input.onbeforeinput=e=>{if(!canAnswer&&e.cancelable)e.preventDefault()}
+  input.oninput=()=>{if(!canAnswer)input.value='';bad=0}
+  submitButton.onpointerdown=e=>{if(document.activeElement===input)e.preventDefault()}
+  function submitRaid(){
+   if(!canAnswer||!input.value.trim()||closed)return
+   const answer=input.value
+   input.value='';send({answer,seq:m.seq})
+   input.focus({preventScroll:true})
+  }
+  form.onsubmit=e=>{e.preventDefault();if(!composing)submitRaid()}
+  submitButton.onclick=e=>{
+   if(!composing||!e.detail)return
+   e.preventDefault();input.blur();composing=false;submitRaid()
+  }
+  root.onkeydown=e=>{
+   e.stopPropagation()
+   if(e.target===input&&e.key==='Enter'&&!e.isComposing&&!composing&&e.keyCode!==229){
+    e.preventDefault();if(!e.repeat)submitRaid()
+   }
+  }
+  const viewport=window.visualViewport
+  function fitKeyboard(){
+   const typing=touchInput()&&document.activeElement===input&&viewport
+   const small=typing&&(viewport.height<window.innerHeight-85||viewport.height<350)
+   root.classList.toggle('ime',!!small)
+   root.classList.toggle('ime-small',!!small&&viewport.height<245)
+   root.style.height=small?viewport.height+'px':''
+   root.style.top=small?viewport.offsetTop+'px':''
+  }
+  input.addEventListener('focus',fitKeyboard)
+  input.addEventListener('blur',()=>{composing=false})
+  input.addEventListener('blur',()=>requestAnimationFrame(fitKeyboard))
+  viewport?.addEventListener('resize',fitKeyboard)
+  viewport?.addEventListener('scroll',fitKeyboard)
+  function dispose(){
+   viewport?.removeEventListener('resize',fitKeyboard)
+   viewport?.removeEventListener('scroll',fitKeyboard)
+   clearInterval(interval);resize.disconnect();resetHits()
+  }
+  function destroy(){closed=true;dispose();root.close();root.remove()}
   el('leave').onclick=()=>{
    if(!closed&&me===0&&m&&!['wait','end'].includes(m.phase)&&!confirm('퇴장하면 경기가 중단됩니다. 나갈까요?'))return
+   if(me===0&&!closed&&m&&!['wait','end'].includes(m.phase))send({stop:true})
    destroy();exit()
   }
   root.oncancel=e=>{e.preventDefault();el('leave').click()}
-  return {receive,destroy,error(text){closed=true;resetHits();root.classList.remove('iswait');el('setup').hidden=true;el('call').textContent=text;el('form').hidden=true}}
+  return {receive,destroy,error(text){closed=true;dispose();root.classList.remove('iswait');el('setup').hidden=true;el('call').textContent=text;el('form').hidden=true}}
  }
  return {open,mount}
 })();

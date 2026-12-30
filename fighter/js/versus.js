@@ -99,6 +99,7 @@ const versus=(()=>{
   hide();data=m;player=seat;room=name;intro=next;
   if(!keep)stamp=performance.now()-(next?4000-m.until+m.now:0);
   panel.style.opacity=1;panel.hidden=false;$('vs-actions').hidden=next;
+  $('vs-kick').hidden=next||player!==0||m.heroes.length!==2;
   $('vs-pick').hidden=$('vs-ready').hidden=player<0;
   if(!next){
    $('vs-pick').disabled=m.ready[player]===true;

@@ -1,3 +1,7 @@
+#vs-kick{position:absolute;right:4.5%;top:14%;color:#ffe0d9;background:#3e2030;border:1px solid #c87d7b;font-size:21px;font-weight:800;border-radius:6px;padding:.45em .82em;height:auto;min-height:0}
+#vs-kick:hover{background:#8e3746;color:white}
+.mobile-layout #vs-kick{top:15%;font-size:13px;right:3%;padding:.5em .7em}
+.mobile-layout:not(.wide-layout) #vs-kick{top:max(8px,calc(50% - 28.125vw - 45px))}
 #vs-room{position:absolute;inset:0;background:#080f20;z-index:55;display:grid;place-items:center;overflow:hidden}
 #vs-screen{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #vs-actions{position:absolute;bottom:4%;display:flex;justify-content:center;gap:18px;width:100%}
@@ -235,3 +239,15 @@ body :is(button,select,a,input):focus-visible{outline:3px solid #78e8ff!importan
 #hint-dialog h2{font:bold 24px sans-serif;margin:0 0 16px}
 #hint-dialog button{display:block;width:100%;margin:8px auto;height:46px;background:#192c50;color:white;border:1px solid #6589bb;font:bold 17px sans-serif}
 #vs-actions #vs-hints{min-width:0;transform:none}
+
+#cup-grid.waiting-list .player-slot{position:relative}
+#cup-grid .player-slot .cup-remove,#rplayers [data-remove],#cup-end,#rstop,#cup-live-end{background:#542331;color:#ffe5e7;border:1px solid #b96d78;font:700 15px sans-serif;padding:6px 10px;border-radius:5px;white-space:nowrap}
+#cup-grid .player-slot .cup-remove{position:absolute;top:3px;right:3px;min-height:0;height:auto;width:auto}
+#rplayers [data-remove]{font-size:.9em;padding:.35em}
+#cup-live-end{width:auto}
+.cup-head{gap:6px;flex-wrap:wrap}
+#class-panel #class-forms #class-settings.raid-mode #boss-avatar-row{grid-column:auto;order:0}
+#class-panel #class-forms #class-settings.raid-mode #class-hints-label{grid-column:1/-1}
+#class-forms #stage-levels{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){#class-forms #stage-levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:580px){#class-forms #stage-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.cup-head button,#cup-grid .player-slot .cup-remove{font-size:11px;padding:3px}}

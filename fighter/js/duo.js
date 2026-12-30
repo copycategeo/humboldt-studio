@@ -1,9 +1,9 @@
 // V065. Match the tip of the fully extended weapon.
-function duoEffect({p,profile,dt,end,height,impact},behind){
+function duoEffect({p,profile,dt,end,height,impact,context=c},behind){
  const {id,n}=profile,q=p.progress,x=Math.abs(impact-p.base),v=p.flight;
  const u=n===2?smooth((q-.65)/.35):smooth((q-.39)/.61),a=end?1-smooth(dt/(n===4?.48:n===3?.34:.2)):1;
  if(!a)return;
- fx=c;fx.save();fx.translate(p.base,0);fx.scale(p.dir,1);fx.globalAlpha*=a;
+ fx=context;fx.save();fx.translate(p.base,0);fx.scale(p.dir,1);fx.globalAlpha*=a;
  if(n===0&&!behind&&v>0&&p.f===motionOf(id).moves[0].wind.at(-1)){
   const tip=(p.x-p.base)*p.dir+profile.rush[1];
   fxAt(tip,height,()=>{

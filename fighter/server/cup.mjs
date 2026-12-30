@@ -3,20 +3,50 @@ import {Room} from './room.mjs';
 import {randomInt} from 'node:crypto';
 const send=(p,m)=>{if(p.c.readyState===1)p.c.send(JSON.stringify(m))};
 export class Cup{
- constructor(size=10,format=0,level=1,initials=[],kr=false,concept=false){this.kr=kr;this.concept=kr&&concept;this.stages=GEO_CUP_RULES.stages(size,format).map((stage,i)=>({...stage,initials:!!initials[i],level:Array.isArray(level)?level[i]:level}));this.format=format;this.size=size;this.capacity=size;this.originalStages=this.stages;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
- join(c,role,hero,label,admin=false){
-  const watch=role==='watch'||this.rounds.length>0;
+ constructor(size=10,format=0,level=1,initials=[],kr=false,concept=false,pre=null){this.pre=pre;this.kr=kr;this.concept=kr&&concept;this.stages=GEO_CUP_RULES.stages(size,format).map((stage,i)=>({...stage,initials:!!initials[i],level:Array.isArray(level)?level[i]:level}));this.format=format;this.size=size;this.capacity=size;this.originalStages=this.stages;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
+ join(c,role,hero,label,admin=false,available=()=>true,token){
+  if(this.closed)return c.close(4010);
+  const prior=token&&this.entrants.find(p=>p.token===token&&p.grace);
+  if(prior){
+   clearTimeout(prior.grace);prior.grace=null;prior.c=c;this.members.add(prior);
+   this.listen(prior,available);
+   if(prior.game&&!prior.game.settled){
+    const g=prior.game;g.room.clients.add(c);send(prior,{seat:g.pair.indexOf(prior),label,game:g.id});
+    g.room.sync(c);this.resume(g)
+   }
+   return this.board()
+  }
+  const watch=role==='watch'||this.rounds.length>0||(admin&&!available())||this.entrants.length>=this.capacity;
   if(!watch&&(this.rounds.length||this.entrants.some(p=>p.label===label)))return c.close(4005);
-  const p={c,label,hero,watch};this.members.add(p);
+  const p={c,label,hero,watch,admin,token};this.members.add(p);
   if(!watch)this.entrants.push(p);
-  c.addEventListener('close',()=>this.leave(p));
+  this.listen(p,available);this.board()
+ }
+ listen(p,available){
+  const {c,admin}=p;
+  c.addEventListener('close',()=>{if(p.c===c&&this.members.has(p))this.leave(p)});
+
   c.addEventListener('message',({data:raw})=>{
+   if(this.closed||p.c!==c||!this.members.has(p))return;
    const text=raw.toString();if(text==='ping')return send(p,{pong:1});
    let m;try{m=JSON.parse(text)}catch{return}
    if(!m||typeof m!=='object')return;
+   if(admin&&!this.rounds.length){
+    if(typeof m.kick==='string'){
+     const q=this.entrants.find(v=>v.label===m.kick&&!v.admin);
+     if(q){this.leave(q);q.c.removePlayer?.();q.c.close(4006,'removed')}return
+    }
+    if(typeof m.play==='boolean'){
+     if(m.play&&p.watch&&available()&&this.entrants.length<this.capacity){
+      if(Number.isInteger(m.hero)&&m.hero>=0&&m.hero<=8)p.hero=m.hero;
+      p.watch=false;this.entrants.push(p)
+     }else if(!m.play&&!p.watch){p.watch=true;this.entrants=this.entrants.filter(v=>v!==p)}
+     return this.board()
+    }
+   }
    if(admin&&m.start===true&&!this.rounds.length)return this.start();
    if(p.game){
-    if(typeof m.answer==='string'&&m.game===p.game.id&&!p.game.settled)p.game.room.answer(p.game.pair.indexOf(p),m);
+    if(!p.game.paused&&typeof m.answer==='string'&&m.game===p.game.id&&!p.game.settled)p.game.room.answer(p.game.pair.indexOf(p),m);
     return
    }
    if(m.view===-1)return this.detach(p);
@@ -25,14 +55,14 @@ export class Cup{
     if(g){this.detach(p);p.view=g;g.room.clients.add(c);send(p,{seat:-1,label:'관전',game:g.id});g.room.sync(c)}
    }
   });
-  if(!watch&&this.entrants.length===this.size)this.start();else this.board()
+
  }
  start(){
   if(this.rounds.length||this.entrants.length<2||this.entrants.some(p=>p.c.readyState!==1))return false
   const previous=this.stages;
   this.size=this.entrants.length;
   this.stages=GEO_CUP_RULES.stages(this.size,this.format).map((s,i,list)=>{
-   const old=previous.find(v=>v.name===s.name)||previous[previous.length-list.length+i]
+   const old=(s.name==='예선'&&this.pre)||previous.find(v=>v.name===s.name)||previous[previous.length-list.length+i]
    return {...s,level:old.level,initials:old.initials}
   })
   {
@@ -69,11 +99,11 @@ export class Cup{
    r.update=(phase,until)=>{
     update(phase,until);
     if(phase!=='over'||g.settled)return;
-    const [a,b]=r.s.hp;
+    const [a,b]=r.s.wins;
     if(a===b){g.status='무승부 · 재경기';this.board();g.timer=setTimeout(()=>{g.status='진행 중';r.begin();this.board()},3000)}
     else this.settle(g,g.pair[a>b?0:1],'승리')
    };
-   r.begin()
+   r.begin();if(g.pair.some(p=>p.grace))this.pause(g)
   }
   this.board();this.progress()
  }
@@ -99,8 +129,37 @@ export class Cup{
    this.stage(pairs)
   },3500)
  }
+ pause(g){
+  if(g.paused||g.room.s.phase==='over')return;
+  g.paused=Date.now();clearTimeout(g.room.timer);g.room.broadcast({reconnecting:true})
+ }
+ resume(g){
+  if(!g.paused||g.pair.some(p=>p.grace))return;
+  const missing=g.pair.find(p=>!this.members.has(p));if(missing)return this.settle(g,g.pair.find(p=>p!==missing),'기권승');
+  const delay=Date.now()-g.paused,s=g.room.s;g.paused=0;
+  for(const k of ['end','until','askedAt','first','guardAt','hit'])if(s[k])s[k]+=delay;
+  g.room.broadcast({reconnecting:false});g.room.update(s.phase,s.until)
+ }
+ close(){
+  this.closed=true;clearTimeout(this.pending);
+  for(const p of this.members)clearTimeout(p.grace);
+  for(const g of this.current){clearTimeout(g.timer);clearTimeout(g.room?.timer)}
+ }
  leave(p){
-  this.members.delete(p);this.detach(p);
+  this.members.delete(p);this.detach(p);if(this.closed)return;
+  if(p.game)p.game.room.clients.delete(p.c);
+  if(this.rounds.length&&!this.done&&!p.watch&&p.token){
+   this.members.add(p);
+   if(p.game&&!p.game.settled)this.pause(p.game);
+   p.grace=setTimeout(()=>{
+    p.grace=null;this.members.delete(p);
+    if(p.game&&!p.game.settled){
+     const g=p.game,other=g.pair.find(v=>v!==p);
+     if(!other.grace)this.settle(g,this.members.has(other)?other:null,this.members.has(other)?'기권승':'양측 기권')
+    }
+    this.board()
+   },15000);return
+  }
   if(!this.rounds.length)this.entrants=this.entrants.filter(q=>q!==p);
   if(p.game&&!p.game.settled)this.settle(p.game,p.game.pair.find(q=>q!==p),'기권승');
   if(!this.entrants.some(q=>this.members.has(q))){

@@ -17,7 +17,20 @@ globalThis.GeoRaid=class {
   }
   this.push()
  }
- push(event){this.emit({phase:this.phase,now:Date.now(),until:this.until,end:this.end,seq:this.seq,q:this.q,asked:this.asked,boss:this.boss,team:this.team,event,result:this.result})}
+ pause(){
+  if(this.paused||this.phase==='end')return
+  clearTimeout(this.timer);this.paused=Date.now();this.push()
+ }
+ resume(){
+  if(!this.paused||this.phase==='end')return
+  const delay=Date.now()-this.paused;this.paused=0
+  this.end+=delay;this.until+=delay;if(this.asked)this.asked+=delay
+  for(const p of [this.boss,...this.team])if(p.at)p.at+=delay
+  if(['ready','result'].includes(this.phase))this.schedule(this.until,this.ask)
+  else this.plan()
+  this.push()
+ }
+ push(event){this.emit({paused:!!this.paused,phase:this.phase,now:Date.now(),until:this.until,end:this.end,seq:this.seq,q:this.q,asked:this.asked,boss:this.boss,team:this.team,event,result:this.result})}
  schedule(at,fn){clearTimeout(this.timer);this.timer=setTimeout(()=>fn.call(this),Math.max(0,at-Date.now()))}
  start(){
   if(this.phase!=='wait'||!this.alive().length)return
@@ -61,7 +74,7 @@ globalThis.GeoRaid=class {
   this.plan()
  }
  answer(id,num,raw){
-  if(num!==this.seq||!['ask','wave'].includes(this.phase)||typeof raw!=='string'||raw.length>40)return
+  if(this.paused||num!==this.seq||!['ask','wave'].includes(this.phase)||typeof raw!=='string'||raw.length>40)return
   this.advance()
   if(!['ask','wave'].includes(this.phase))return
   const p=id===0?this.boss:this.alive().find(v=>v.id===id)
@@ -86,5 +99,5 @@ globalThis.GeoRaid=class {
   const delta=this.boss.hp*100*this.team.length-this.team.reduce((a,p)=>a+p.hp,0)*this.s.boss
   this.finish('시간 종료 · '+(delta>0?'선생님 승리':delta<0?'학생 팀 승리':'무승부'))
  }
- finish(result){clearTimeout(this.timer);this.result=result;this.phase='end';this.push()}
+ finish(result){this.paused=0;clearTimeout(this.timer);this.result=result;this.phase='end';this.push()}
 }

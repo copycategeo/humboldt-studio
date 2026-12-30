@@ -139,3 +139,23 @@
 }
 @media(max-width:580px) and (orientation:portrait){#raid:not(.iswait) .rbody{grid-template-columns:1fr}}
 @media(max-height:520px) and (orientation:landscape){#rlist{display:flex;overflow:auto}#rlist .entry{min-width:161px;height:100%}}
+#rscene .raidMotion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#raid #rans{font-size:max(16px,1em);touch-action:manipulation;user-select:text;-webkit-user-select:text}
+#rform:focus-within{outline:2px solid #70e6ed}
+#raid.ime{bottom:auto;overflow:hidden;gap:3px;padding:4px}
+#raid.ime .rranks,#raid.ime .rtop strong{display:none}
+#raid.ime:not(.iswait) .rbody{grid-template-rows:minmax(0,1fr);grid-template-columns:48% 1fr;min-height:0}
+#raid.ime .rfield{grid-row:auto}
+#raid.ime .rline,#raid.ime .rbase{padding:2px;font-size:11px}
+#raid.ime #rmsg{height:1.4em;font-size:12px}
+#raid.ime #rans,#raid.ime button{padding:4px}
+@media(orientation:portrait){
+ #raid.ime:not(.iswait) .rbody{grid-template-columns:1fr;grid-template-rows:26% minmax(0,1fr)}
+ #raid.ime .rfield{grid-row:1}
+ #raid.ime .rbase{display:none}
+}
+@media(max-height:360px){#raid.ime .rtop{display:none}}
+#raid.ime-small .rtop,#raid.ime-small .rbase,#raid.ime-small #rhtag,#raid.ime-small #rbtag{display:none}
+#raid.ime-small #rconcept{height:auto;line-height:1.08;font-size:10px}
+#raid.ime-small #rform{margin:0}
+#raid.ime-small #rmsg:empty{display:none}

@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V133</title>
+    <title>GEO FIGHTER · V136</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
     <link rel="stylesheet" href="css/online.css">
     <link rel="stylesheet" href="css/channel.css?v=117">
-    <link rel="stylesheet" href="css/versus.css?v=117">
+    <link rel="stylesheet" href="css/versus.css?v=136">
     <link rel="stylesheet" href="css/raid.css"><link rel="stylesheet" href="css/korea.css">
   <script defer src="js/visits.js" data-game="fighter"></script><style>
 #gf-close{width:auto;height:36px;border-radius:6px;padding:0 12px;border:1px solid #8aaed9;color:#fff;background:#102346;font:bold 14px/1.2 sans-serif;white-space:nowrap}
@@ -120,7 +120,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V133
+        HUMBOLDT SQUID STUDIO　 /　 V136
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -185,13 +185,13 @@
            <h2>교실 대전</h2>
            <div id="class-forms">
             <div id="class-options">
-             <button id="choose-create">방 만들기</button><small>정원과 경기 방식을 정한 뒤 교실 코드를 공유하세요.</small>
+             <button id="choose-create">방 만들기</button><small>경기 방식을 정한 뒤 교실 코드를 공유하세요.</small>
              <button id="choose-join">방 입장</button><small>교실 코드를 입력하면 임시 번호가 자동으로 배정돼요.</small>
             </div>
             <div id="class-modes" hidden>
              <button id="choose-duel">1대1 대전</button><small>상대를 바꿔 가며 대전하고 승리 순위를 확인해요.</small>
              <button id="choose-raid">선생님을 이겨라</button><small>학생들이 힘을 합쳐 선생님에게 도전하는 협동 대전입니다.</small>
-             <button id="choose-cup">토너먼트</button><small>정원이 차면 자동 시작해요. 2명부터 현재 인원으로 시작할 수 있어요.</small>
+             <button id="choose-cup">토너먼트</button><small>2명 이상 모이면 선생님이 대회를 시작해요.</small>
             </div>
             <div id="class-join" hidden><label for="class-code">교실 코드 6자리</label>
             <div><input id="class-code" inputmode="numeric" maxlength="6" placeholder="교실 코드 6자리" autocomplete="off"><button id="join-class">참가</button><button id="watch-class">관전</button></div></div>
@@ -200,7 +200,7 @@
               <label id="boss-hp-row" hidden>선생님 체력<select id="boss-hp"><option>100</option><option>200</option><option>300</option><option selected>500</option><option>700</option><option>1000</option><option>1500</option><option>2000</option></select></label>
               <label id="boss-avatar-row" hidden>선생님 캐릭터<select id="boss-avatar"></select></label>
               <label id="class-level-label">문제 난이도<select id="class-level"><option value="0">쉬움 · 30개국</option><option value="1" selected>보통 · 60개국</option><option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option></select></label>
-              <label id="cup-count-label">토너먼트 참가 인원(명)<input type="number" min="2" max="64" value="10" id="cup-size"></label>
+              <label id="cup-role-label">교사 참여 방식<select id="cup-role"><option value="watch">관전 전용</option><option value="join">직접 참가</option></select></label>
               <label id="class-concept-row" hidden>개념 힌트<select id="class-concept"><option value="0">끄기</option><option value="1">켜기</option></select></label><label id="class-hints-label">초성 힌트<select id="class-hints"><option value="0">끄기</option><option value="1">켜기</option></select></label>
               <label id="duel-goal-label">경기 방식<select id="duel-goal"><option value="1">단판제</option><option value="2">3판 2선승제</option></select></label>
               <label id="cup-goal-label">경기 방식<select id="cup-goal"><option value="0">준결승부터 3판 2선승제</option><option value="1">전체 단판제</option><option value="2">전체 3판 2선승제</option></select></label>
@@ -208,7 +208,7 @@
             </div>
             <div id="stage-levels" hidden></div>
             <small id="raid-explain" hidden>120초 단판 · 일반 공격 15 · 필살기 40<br>협동 대전에서는 선생님과 학생 모두 필살기를 방어할 수 있습니다.</small><small id="duel-explain">각 방의 1P가 문제 난이도를 선택해요.</small>
-            <small>관전 학생도 교실 정원에 포함돼요. 개설자는 선수로 참가할 때만 한 자리를 사용해요.</small>
+            <small id="capacity-note">관전 학생도 교실 정원에 포함돼요. 개설자는 선수로 참가할 때만 한 자리를 사용해요.</small>
             <button id="create-class">새 교실 만들기</button>
             <small>10분 안에 아무도 입장하지 않으면 교실이 닫혀요. 입장 후에는 개설 시점부터 최대 2시간 동안 이용할 수 있어요.</small></div>
            </div>
@@ -216,7 +216,7 @@
             <div id="share-code"></div>
             <p>교실 코드 6자리로 입장하세요. <span id="class-expiry"></span></p>
             <p id="attendance"></p><button id="refresh-count">입장 인원 확인</button><p>참여할 사람에게만 공유하세요. 이 탭에서 교실을 종료할 수 있어요.</p>
-            <button id="early-start" hidden>현재 인원으로 시작</button><button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
+            <button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
            </div>
            <div id="class-note" role="status"></div><button id="class-back">돌아가기</button>
           </div>
@@ -233,7 +233,7 @@
           </div>
         </div>
         <div id="cup-board" hidden>
-          <div class="cup-head"><h2>토너먼트</h2><button id="cup-now" hidden>현재 인원으로 시작</button><button id="cup-exit">← 돌아가기</button></div>
+          <div class="cup-head"><h2>토너먼트</h2><button id="cup-role-switch" hidden></button><button id="cup-now" hidden>대회 시작</button><button id="cup-end" hidden>대회 종료</button><button id="cup-exit">← 돌아가기</button></div>
           <div id="cup-rules"></div><div id="cup-status" role="status"></div><div id="cup-pages" hidden><button id="cup-prev">◀ 이전</button><span></span><button id="cup-next">다음 ▶</button></div>
           <div id="cup-grid"></div>
           <div id="cup-note"></div>
@@ -300,10 +300,10 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V133</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V136</span></div>
       </div>
       <div id="vs-room" hidden>
-        <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
+        <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas><button id="vs-kick" type="button" hidden>2P 강퇴</button>
         <div id="vs-actions">
           <button id="vs-leave">← 돌아가기</button><button id="vs-pick">캐릭터 변경</button><select id="vs-map" aria-label="지도 선택"><option value="world">세계지도</option><option value="kr">한국지도</option></select><select id="vs-level" aria-label="대전 난이도">
            <option value="0">쉬움 · 30개국</option>
@@ -374,7 +374,7 @@
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
     <script src="js/versus.js?v=117"></script>
-    <script src="js/raid.js"></script><script src="data/cup-rules.js"></script><script src="js/classroom.js?v=126"></script><script src="js/online.js?v=126"></script>
+    <script src="js/raid.js?v=136"></script><script src="data/cup-rules.js"></script><script src="js/classroom.js?v=136"></script><script src="js/online.js?v=136"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
     <script src="js/roster-menu.js?v=117"></script>
