@@ -4,15 +4,21 @@ function showConcept(enabled,row,out=$('concept')){
  if(out.textContent===value)return
  out.classList.toggle("long-hint",value.length>24)
  out.textContent=value
- out.hidden=!value
- if(out.id==="concept"&&mobileLayout)scheduleResize()
+
 }
 function quizRows(kr){return kr?KoreaQuiz.rows:duelCountries}
 function poolSize(i,kr){return kr?KoreaQuiz.counts[i]+'개 지역':(i+1)*30+'개국'}
 function levelOptions(box,kr){
  Array.from(box.options).forEach((o,i)=>{o.text=levelNames[i]+' · '+poolSize(i,kr)})
 }
-function setQuizLabels(kr){
+function setQuizLabels(kr,concept){
+ // Reserve the row for the entire match. Reveals only clear its text.
+ const slot=$('concept'),hide=!(kr&&concept)
+ if(slot.hidden!==hide){
+  slot.hidden=hide
+  showConcept(false)
+  if(mobileLayout)scheduleResize()
+ }
  document.querySelector('article .label').firstChild.textContent=kr?'표시된 지역은 어디일까요?':'표시된 나라는 어디일까요?'
  const input=document.getElementById('entry')
  input.placeholder=kr?'시·군 이름을 입력하세요':'국가명을 입력하세요'

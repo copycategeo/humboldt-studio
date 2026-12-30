@@ -123,7 +123,7 @@ function aiRoundEnd(){
 }
 let cpuLevel=1,aiLevel=1,aiOpener=-1;
 function preparePractice(){
-  setQuizLabels(aiKorea);wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
+  setQuizLabels(aiKorea,aiConcept);wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
   $('seconds').textContent=quizSeconds[aiLevel].toFixed(1)+'초';
   timeRatio(1);
   document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+(aiKorea?'한국지도 · ':'')+'문제 '+levelNames[aiLevel]+' · AI '+levelNames[cpuLevel];

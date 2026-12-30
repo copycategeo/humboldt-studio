@@ -404,7 +404,7 @@ const net=(()=>{
   if(m.phase==='ready')versus.show(m,seat,'');else versus.hide();
   $('vs-return').hidden=cup||m.phase!=='over'||seat<0;
   const fresh=!active||m.phase==='ready'||m.num!==latest.num;
-  setQuizLabels(!!m.kr);
+  setQuizLabels(!!m.kr,m.concept);
   if(!active){
    disconnected=false;active=true;trimArt(m.heroes);warmMatch(m.heroes);if(cup)clearCard();$('net-id').textContent='';fighterIDs=m.heroes;
    $('title-screen').hidden=true;

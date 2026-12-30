@@ -28,6 +28,7 @@ const RaidUI=(()=>{
   <div class="rranks"><div class="rline"><b>공격 기여도</b><small>누적 피해</small></div><div id="rlist"></div></div></div>`
   document.body.append(root);root.showModal()
   const el=id=>root.querySelector('#r'+id),img=(id,i)=>GEOGRAPHER_ART[id].frames[i]
+  el('concept').hidden=!(s.kr&&s.concept)
   const name=id=>'PLAYER '+String(id).padStart(2,'0')
   let me=-1,m,offset=0,bad=0,closed=false
   el('bname').textContent='선생님 · '+ROSTER[s.teacher].name
