@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V130</title>
+    <title>GEO FIGHTER · V131</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
@@ -71,9 +71,11 @@
               >10.0초</small
             >
           </div>
-          <div id="concept" class="geo-concept" hidden></div><div class="rail"><div id="timebar"></div></div>
+          <div class="rail"><div id="timebar"></div></div>
           <canvas id="atlas" width="1024" height="1052"></canvas>
+          <div id="concept" class="geo-concept" hidden></div>
           <form id="answer">
+            <div id="hint"><b id="initials" hidden></b><span id="feedback"></span></div>
             <div class="row">
               <input
                 id="entry"
@@ -88,7 +90,7 @@
                 aria-label="국가명"
               /><button id="submit-answer" type="submit">제출</button>
             </div>
-            <div id="hint"><b id="initials" hidden></b><span id="feedback"></span></div>
+            
           </form>
         </article>
         <article id="stage">
@@ -118,7 +120,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V130
+        HUMBOLDT SQUID STUDIO　 /　 V131
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -298,7 +300,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V130</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V131</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>

@@ -21,7 +21,7 @@ const RaidUI=(()=>{
    <div id="rbench"><div>참가 학생 <b id="rcount"></b></div><div id="rplayers"></div></div>
   </div>
   <div class="rbody"><div class="rquestion"><div class="rline">${s.kr?'표시된 지역은':'표시된 나라는'} 어디일까요?<b id="rsecs"></b></div>
-  <div class="geo-concept" id="rconcept" hidden></div><canvas id="rmap"></canvas>  <form id="rform"><input id="rans" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form><div id="rmsg"></div></div>
+  <canvas id="rmap"></canvas>  <div class="geo-concept" id="rconcept" hidden></div><div id="rmsg"></div><form id="rform"><input id="rans" maxlength="40" aria-label="${s.kr?'시·군 이름':'국가명'}" autocomplete="off" placeholder="${s.kr?'시·군 이름을':'국가명을'} 입력하세요"><button>제출</button></form></div>
   <div class="rfield"><div class="rhud"><div class="rline"><b id="rbname"></b><strong id="rtime"></strong><span id="rhp"></span></div><div class="rbar"><div></div></div><div class="renergy"><div></div></div></div>
   <div id="rscene"><img id="rhero" alt=""><img id="rboss" alt=""><span id="rbtag">선생님</span><span id="rhtag"></span><div id="rcall"></div></div>
   <div class="rbase"><b id="ralive"></b><span id="rme"></span></div></div>

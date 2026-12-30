@@ -2,6 +2,7 @@ let aiKorea=false
 function showConcept(enabled,row,out=$('concept')){
  const value=enabled&&row?KoreaQuiz.concepts[row[0]]||'':''
  if(out.textContent===value)return
+ out.classList.toggle("long-hint",value.length>24)
  out.textContent=value
  out.hidden=!value
  if(out.id==="concept"&&mobileLayout)scheduleResize()
@@ -145,21 +146,26 @@ function chooseMap(study=false){
 function openKoreaStudy(){
  const dlg=document.createElement('dialog')
  dlg.id='kr-study'
- dlg.innerHTML='<div class="ka-tools"><strong>한국지도 학습</strong><select aria-label="시·도 선택"></select><button id="ka-prev">뒤로가기</button><button id="ka-exit">돌아가기</button></div><div class="ka-body"><canvas></canvas><div class="ka-side"><b></b><div></div></div></div>'
+ dlg.innerHTML='<div class="ka-tools"><strong>한국지도 학습</strong><select aria-label="도 선택"></select><button id="ka-prev">뒤로가기</button><button id="ka-exit">돌아가기</button></div><div class="ka-body"><canvas></canvas><div class="ka-side"><b></b><div></div></div></div>'
  document.body.append(dlg);dlg.showModal()
  const {provs,ids,paths,bounds}=koreaMap,canvas=dlg.querySelector('canvas'),c=canvas.getContext('2d'),box=dlg.querySelector('.ka-side div'),menu=dlg.querySelector('select'),caption=dlg.querySelector('.ka-side b')
  const name=k=>KoreaQuiz.provinces[k]||k.slice(2)
  menu.add(new Option('전국',''))
- for(const p of provs)menu.add(new Option(name(p),p))
+ const provinces=provs.filter(p=>p>='31')
+ // These city labels provide orientation only. They are never zoom targets.
+ const contextCities={'31':['11','23'],'33':['29','25'],'34':['29','25'],'36':['24'],'37':['22'],'38':['21','26']}
+ const anchors={'31':[127.35,37.35],'32':[128.24,37.8],'33':[127.76,36.8],'34':[126.75,36.49],'35':[127.13,35.72],'36':[126.9,34.84],'37':[128.82,36.45],'38':[128.28,35.34],'39':[126.53,33.38]}
+ for(const p of provinces)menu.add(new Option(name(p),p))
  let region='',selected='',transform,labels=[],items=[]
  function choose(k){
+  if(k&&!items.includes(k))return
   if(!region)open(k)
   else{selected=k;draw()}
  }
  function open(p){
   region=menu.value=p;selected=''
   $('ka-prev').disabled=!p
-  items=region?ids.filter(k=>k.startsWith(p)):provs
+  items=region?ids.filter(k=>k.startsWith(p)):provinces
   items=items.slice().sort((a,b)=>name(a).localeCompare(name(b),'ko'))
   box.replaceChildren()
   for(const key of items){
@@ -174,6 +180,11 @@ function openKoreaStudy(){
   const area=selected==='37울릉군'?selected:region
   let [l,b,r,t]=area?bounds[area]:[124.58,33.06,131.92,38.65]
   if(area==='37')r=129.7
+  const cities=contextCities[area]||[]
+  for(const city of cities){
+   const [x,y]=KR_SHAPES.pins[city]
+   l=Math.min(l,x-.12);r=Math.max(r,x+.12);b=Math.min(b,y-.08);t=Math.max(t,y+.08)
+  }
   const scale=Math.min(w/((r-l)*.81+.001),h/(t-b+.001))*.85
   const cx=(l+r)/2,cy=(b+t)/2,X=x=>w/2+(x-cx)*.81*scale,Y=y=>h/2+(cy-y)*scale
   transform=(x,y)=>[cx+(x-w/2)/(.81*scale),-cy+(y-h/2)/scale]
@@ -189,29 +200,36 @@ function openKoreaStudy(){
   labels=[]
   const fs=Math.max(11,Math.min(18,h/34,w/45))
   c.font='700 '+fs+'px sans-serif';c.textBaseline='middle';c.textAlign='center'
-  for(const k of selected?[selected,...items.filter(x=>x!==selected)]:items){
+  const order=selected?[selected,...items.filter(x=>x!==selected)]:items
+  for(const k of [...cities,...order]){
+   const city=cities.includes(k)
    const [a,d,e,f]=bounds[k]
-   const [lon,lat]=KR_SHAPES.pins[k]||[k==='37'?128.83:(a+e)/2,(d+f)/2]
+   const [lon,lat]=anchors[k]||KR_SHAPES.pins[k]||[k==='37'?128.83:(a+e)/2,(d+f)/2]
    const x=X(lon),y=Y(lat)
    if(x<0||y<0||x>w||y>h)continue
-   const str=name(k),dx=c.measureText(str).width/2+6,dy=fs*.76
+   const str=name(k),dx=c.measureText(str).width/2+(city?2:6),dy=fs*.76
    for(let j=0;j<80;j++){
     const theta=j*2.4,rad=fs*.92*Math.sqrt(j)
     const u=Math.max(dx,Math.min(w-dx,x+Math.cos(theta)*rad)),v=Math.max(dy,Math.min(h-dy,y+Math.sin(theta)*rad))
     if(labels.some(a=>Math.abs(a.u-u)<dx+a.dx+3&&Math.abs(a.v-v)<dy*2+3))continue
-    labels.push({k,x,y,u,v,dx,dy,str});break
+    labels.push({k,x,y,u,v,dx,dy,str,city});break
    }
   }
-  for(const p of labels){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.u,p.v);c.strokeStyle='#1b4364';c.lineWidth=1.5;c.stroke()}
-  for(const {k,u,v,dx,dy,str} of labels){
+  for(const p of labels){if(p.city)continue;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.u,p.v);c.strokeStyle='#1b4364';c.lineWidth=1.5;c.stroke()}
+  for(const {k,u,v,dx,dy,str,city} of labels){
+   if(city){
+    c.save();c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle='#233e56';c.strokeText(str,u,v)
+    c.fillStyle='#f3fbff';c.fillText(str,u,v);c.restore();continue
+   }
    c.fillStyle=k===selected?'#ffe082':'#081932e8';c.fillRect(u-dx,v-dy,dx*2,dy*2)
    c.fillStyle=k===selected?'#0c1925':'white';c.fillText(str,u,v)
   }
-  caption.textContent=selected?name(selected):region?name(region):'전국 시·도'
+  caption.textContent=selected?name(selected):region?name(region):'전국 9개 도'
   Array.from(box.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(items[i]===selected)))
  }
  canvas.onclick=e=>{
   const x=e.offsetX,y=e.offsetY,label=labels.find(a=>Math.abs(a.u-x)<=a.dx&&Math.abs(a.v-y)<=a.dy)
+  if(label?.city)return
   c.save();c.resetTransform()
   const key=label?.k||items.find(k=>c.isPointInPath(paths[k],...transform(x,y),'evenodd'))
   c.restore();if(key)choose(key)
