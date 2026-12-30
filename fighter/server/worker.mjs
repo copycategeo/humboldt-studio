@@ -1,3 +1,4 @@
+import {Raid} from './raid.mjs';
 import {visits} from './visits.mjs';
 export {PlayCounts} from './visits.mjs';
 export {PublicPlay} from './public.mjs';
@@ -49,7 +50,8 @@ export default {
    {
     if(!data||typeof data!=='object'||Array.isArray(data))return fail(400);
     const {mode,limit=30}=data;
-    if(!['duel','cup'].includes(mode))return fail(400);
+    if(!['duel','cup','raid'].includes(mode))return fail(400);
+    if(mode==='raid'&&(![100,200,300,500,700,1000,1500,2000].includes(data.boss)||!Number.isInteger(data.teacher)||data.teacher<0||data.teacher>8||![0,1,2,3].includes(data.level)))return fail(400);
     const size=mode==='cup'?data.size:2,goal=mode==='duel'?data.goal:1,format=mode==='cup'?data.format:0;
     if(![1,2].includes(goal)||![0,1,2].includes(format))return fail(400);
     if(!Number.isInteger(limit)||limit<2||limit>100||!Number.isInteger(size)||size<2||size>Math.min(limit,64))return fail(400);
@@ -63,7 +65,7 @@ export default {
     if(!allowed.ok)return allowed;
     for(let i=0;i<8;i++){
      const code=String(randomInt(100000,1000000));
-     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format+'&mode='+mode+'&initials='+initials.map(Number).join('')+'&levels='+(levels||[]).join(''));
+     const r=await get(code).fetch('https://class/allocate?code='+code+'&limit='+limit+'&size='+size+'&goal='+goal+'&format='+format+'&mode='+mode+(mode==='raid'?'&boss='+data.boss+'&teacher='+data.teacher+'&level='+data.level:'')+'&initials='+initials.map(Number).join('')+'&levels='+(levels||[]).join(''));
      if(r.status!==409)return r
     }
     return fail(503)
@@ -145,7 +147,7 @@ export class Channel{
    delete s.unusedUntil;
    await Promise.all([this.db.put('class',s),this.db.setAlarm(s.expires)])
   }
-  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,mode:s.mode,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
+  if(c.readyState===1)c.send(JSON.stringify({code:s.code,ticket:token,serial:seat.serial,expires:s.expires,mode:s.mode,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,size:s.size,limit:s.limit}))
  }
  webSocketClose(c){
   clearTimeout(this.pending.get(c));this.pending.delete(c);this.connections.delete(c);
@@ -156,7 +158,7 @@ export class Channel{
  }
  webSocketError(c){this.webSocketClose(c)}
  async end(){
-  this.session=null;
+  this.raid?.close();this.raid=null;this.session=null;
   for(const c of this.connections)try{c.close(4010,'ended')}catch{}
   clearTimeout(this.flush);this.flush=null;
   for(const timer of this.pending.values())clearTimeout(timer);
@@ -177,11 +179,12 @@ export class Channel{
    const size=Number(url.searchParams.get('size')),limit=Number(url.searchParams.get('limit'));
    const goal=Number(url.searchParams.get('goal')),format=Number(url.searchParams.get('format'));
    const mode=url.searchParams.get('mode'),levels=mode==='cup'?Array.from(url.searchParams.get('levels')||'',Number):null;
-   if(!['duel','cup'].includes(mode))return fail(400);
+   if(!['duel','cup','raid'].includes(mode))return fail(400);
    if(mode==='cup'&&!GEO_CUP_RULES.valid(size,levels))return fail(400);
    const initials=Array.from(url.searchParams.get('initials')||'',v=>v==='1');
    this.cup=new Cup(size,format,levels??1,initials);
-   const session=this.session={mode,levels,initials,goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
+   const extra=mode==='raid'?{boss:+url.searchParams.get('boss'),teacher:+url.searchParams.get('teacher'),level:+url.searchParams.get('level')}:{};
+   const session=this.session={...extra,mode,levels,initials,goal,format,size,limit,code:url.searchParams.get('code'),ticket:crypto.randomUUID(),owner:crypto.randomUUID(),unusedUntil:Date.now()+windowMs,expires:Date.now()+duration};
    await Promise.all([this.db.put('class',session),this.db.setAlarm(session.unusedUntil)]);
    return reply(session)
   }
@@ -193,9 +196,13 @@ export class Channel{
    this.pending.set(c,setTimeout(()=>c.close(4003,'timeout'),8000));
    return new Response(null,{status:101,webSocket:client})
   }
+  if(path==='/duel/start'&&req.method==='POST'){
+   if(req.headers.get('X-Owner')!==s.owner||s.mode!=='cup')return fail(403)
+   return this.cup.start()?reply({ok:true}):fail(409)
+  }
   if(path==='/duel/status'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
-   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,mode:s.mode,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
+   return reply({expires:s.expires,unusedUntil:s.unusedUntil,count:this.seats.size,entered:this.cup.entrants.length,started:!!this.cup.rounds.length,mode:s.mode,boss:s.boss,teacher:s.teacher,initials:s.initials,levels:s.levels,level:s.level,goal:s.goal,format:s.format,limit:s.limit,size:s.size})
   }
   if(path==='/duel/end'&&req.method==='POST'){
    if(req.headers.get('X-Owner')!==s.owner)return fail(403);
@@ -207,8 +214,9 @@ export class Channel{
    return reply(this.snapshot())
   }
   const a=params(req.url);
+  if(a&&((s.mode==='raid')!==(a.code==='RAID00')))return fail(403);
   if(s.mode&&a&&((s.mode==='cup')!==(a.code==='TOUR00')))return fail(403);
-  if(!a||!/^LAN0(0[1-9]|[1-4]\d|50)$|^TOUR00$/.test(a.code)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
+  if(!a||!/^LAN0(0[1-9]|[1-4]\d|50)$|^TOUR00$|^RAID00$/.test(a.code)||req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return fail(400);
   const [client,c]=Object.values(new WebSocketPair());
   c.accept();this.connections.add(c);
   const timer=setTimeout(()=>c.close(4003,'timeout'),8000);
@@ -227,10 +235,15 @@ export class Channel{
     c.addEventListener('close',()=>{if(seat.game===c){seat.game=null;this.changed()}})
    }
    const {role,code,hero}=a;
+   if(code==='RAID00'){
+    joined=true
+    if(!seat){const parent=[...this.listeners.values()].find(v=>v.owner&&v.c.readyState===1);if(!parent)return c.close(4001,'owner');parent.game=c}
+    return (this.raid??=new Raid(s)).join(c,!seat,seat,hero,role==='watch')
+   }
    const label=role==='watch'?'관전자':'Player'+String(seat.serial).padStart(2,'0');
    joined=true;
    if(url.searchParams.get('stream')==='1')compact.add(c);
-   if(code==='TOUR00')return this.cup.join(c,role,hero,label);
+   if(code==='TOUR00')return this.cup.join(c,role,hero,label,!seat);
    if(!this.rooms.has(code)&&role==='host'){
     const r=new Room(()=>{if(this.rooms.get(code)===r){this.rooms.delete(code);this.changed()}});
     r.onRoster=()=>this.changed();r.initials=!!s.initials?.[0];r.goal=s.goal||1;r.fixed=true;r.maxClients=s.limit+1;this.rooms.set(code,r)

@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>GEO FIGHTER · V123</title>
+    <title>GEO FIGHTER · V126</title>
     <link rel="stylesheet" href="css/typography.css">
     <link rel="stylesheet" href="css/game.css?v=117">
     <link rel="stylesheet" href="css/study.css?v=117">
     <link rel="stylesheet" href="css/online.css">
     <link rel="stylesheet" href="css/channel.css?v=117">
     <link rel="stylesheet" href="css/versus.css?v=117">
+    <link rel="stylesheet" href="css/raid.css">
   <script defer src="js/visits.js" data-game="fighter"></script><style>
 #gf-close{width:auto;height:36px;border-radius:6px;padding:0 12px;border:1px solid #8aaed9;color:#fff;background:#102346;font:bold 14px/1.2 sans-serif;white-space:nowrap}
 #gf-policy{margin:auto;padding:0;width:min(660px,94vw);max-width:94vw;max-height:90dvh;color:#e5edf9;background:#101e35;border:1px solid #486681;border-radius:14px;overflow:hidden;font:15px/1.7 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;text-align:left;letter-spacing:normal}
@@ -117,7 +118,7 @@
         </article>
       </section>
       <footer inert>
-        HUMBOLDT SQUID STUDIO　 /　 V123
+        HUMBOLDT SQUID STUDIO　 /　 V126
         <small>연습 대전　 |　 ESC 일시정지</small>
       </footer>
       <div id="shade" hidden inert>
@@ -184,13 +185,16 @@
             </div>
             <div id="class-modes" hidden>
              <button id="choose-duel">1대1 대전</button><small>상대를 바꿔 가며 대전하고 승리 순위를 확인해요.</small>
-             <button id="choose-cup">토너먼트</button><small>참가 인원이 모이면 무작위로 대진표를 만들고 경기를 시작해요.</small>
+             <button id="choose-raid">선생님을 이겨라</button><small>학생들이 힘을 합쳐 선생님에게 도전하는 협동 대전입니다.</small>
+             <button id="choose-cup">토너먼트</button><small>정원이 차면 자동 시작해요. 2명부터 현재 인원으로 시작할 수 있어요.</small>
             </div>
             <div id="class-join" hidden><label for="class-code">교실 코드 6자리</label>
             <div><input id="class-code" inputmode="numeric" maxlength="6" placeholder="교실 코드 6자리" autocomplete="off"><button id="join-class">참가</button><button id="watch-class">관전</button></div></div>
             <div id="class-create" hidden><div id="class-settings">
               <label>교실 전체 정원(명)<input type="number" min="2" max="100" value="30" id="capacity"></label>
-              <label id="class-level-label">전체 난이도<select id="class-level"><option value="0">쉬움 · 30개국</option><option value="1" selected>보통 · 60개국</option><option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option></select></label>
+              <label id="boss-hp-row" hidden>선생님 체력<select id="boss-hp"><option>100</option><option>200</option><option>300</option><option selected>500</option><option>700</option><option>1000</option><option>1500</option><option>2000</option></select></label>
+              <label id="boss-avatar-row" hidden>선생님 캐릭터<select id="boss-avatar"></select></label>
+              <label id="class-level-label">문제 난이도<select id="class-level"><option value="0">쉬움 · 30개국</option><option value="1" selected>보통 · 60개국</option><option value="2">어려움 · 90개국</option><option value="3">아주 어려움 · 120개국</option></select></label>
               <label id="cup-count-label">토너먼트 참가 인원(명)<input type="number" min="2" max="64" value="10" id="cup-size"></label>
               <label id="class-hints-label">초성 힌트<select id="class-hints"><option value="0">끄기</option><option value="1">켜기</option></select></label>
               <label id="duel-goal-label">경기 방식<select id="duel-goal"><option value="1">단판제</option><option value="2">3판 2선승제</option></select></label>
@@ -198,7 +202,7 @@
               <label id="cup-plan-label">문제 난이도<select id="cup-plan"><option value="stages">단계별 설정</option><option value="fixed">전체 동일</option></select></label>
             </div>
             <div id="stage-levels" hidden></div>
-            <small id="duel-explain">각 방의 1P가 문제 난이도를 선택해요.</small>
+            <small id="raid-explain" hidden>120초 단판 · 일반 공격 15 · 필살기 40<br>협동 대전에서는 선생님과 학생 모두 필살기를 방어할 수 있습니다.</small><small id="duel-explain">각 방의 1P가 문제 난이도를 선택해요.</small>
             <small>관전 학생도 교실 정원에 포함돼요. 개설자는 선수로 참가할 때만 한 자리를 사용해요.</small>
             <button id="create-class">새 교실 만들기</button>
             <small>10분 안에 아무도 입장하지 않으면 교실이 닫혀요. 입장 후에는 개설 시점부터 최대 2시간 동안 이용할 수 있어요.</small></div>
@@ -207,7 +211,7 @@
             <div id="share-code"></div>
             <p>교실 코드 6자리로 입장하세요. <span id="class-expiry"></span></p>
             <p id="attendance"></p><button id="refresh-count">입장 인원 확인</button><p>참여할 사람에게만 공유하세요. 이 탭에서 교실을 종료할 수 있어요.</p>
-            <button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
+            <button id="early-start" hidden>현재 인원으로 시작</button><button id="play-class">참가하기</button> <button id="view-class">관전하기</button> <button id="close-class">교실 종료</button>
            </div>
            <div id="class-note" role="status"></div><button id="class-back">돌아가기</button>
           </div>
@@ -224,7 +228,7 @@
           </div>
         </div>
         <div id="cup-board" hidden>
-          <div class="cup-head"><h2>토너먼트</h2><button id="cup-exit">← 돌아가기</button></div>
+          <div class="cup-head"><h2>토너먼트</h2><button id="cup-now" hidden>현재 인원으로 시작</button><button id="cup-exit">← 돌아가기</button></div>
           <div id="cup-rules"></div><div id="cup-status" role="status"></div><div id="cup-pages" hidden><button id="cup-prev">◀ 이전</button><span></span><button id="cup-next">다음 ▶</button></div>
           <div id="cup-grid"></div>
           <div id="cup-note"></div>
@@ -267,7 +271,7 @@
           <div class="guide">
             <p><b>공격</b><span>먼저 맞히면 자동으로 공격해요.</span><strong>상대 체력 −15</strong></p>
             <p><b>방어</b><span>일반 공격이 닿기 전에 맞히면 자동으로 막아요.</span><strong>받는 피해 0</strong></p>
-            <p><b>필살기</b><span>기력 100에서 먼저 맞히면 자동 발동해요. 방어를 뚫고 피해를 줘요.</span><strong>상대 체력 −40</strong></p>
+            <p><b>필살기</b><span>기력 100에서 먼저 맞히면 자동 발동해요. ‘선생님을 이겨라’에서만 방어할 수 있어요.</span><strong>상대 체력 −40</strong></p>
           </div>
           <div class="charge">기력 충전　공격 적중 <b>+20</b>　피격 <b>+10</b>　방어 성공 시 양쪽 <b>+15</b></div>
           <button id="menu-back" class="menu-choice primary" type="button">돌아가기</button>
@@ -291,7 +295,7 @@
           <div id="roster-grid" role="group" aria-label="캐릭터 목록"></div>
           <div class="roster-actions"><button id="roster-full" type="button">전체화면</button><button id="roster-back" type="button">돌아가기</button><button id="roster-confirm" type="button" class="primary">대전 준비</button></div>
         </div>
-        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V123</span></div>
+        <div class="title-credit">HUMBOLDT SQUID STUDIO <span>· V126</span></div>
       </div>
       <div id="vs-room" hidden>
         <button type="button" id="intro-back">← 돌아가기</button><canvas id="vs-screen" width="1600" height="900"></canvas>
@@ -335,9 +339,9 @@
     <script src="data/world-topology.js"></script>
     <script src="js/layout.js"></script>
     <script src="js/map-geometry.js"></script>
-    <script src="data/countries.js?v=117"></script>
+    <script src="data/countries.js?v=125"></script>
     <script src="data/arenas.js"></script>
-    <script src="js/quiz-map.js?v=118"></script>
+    <script src="js/quiz-map.js?v=126"></script>
     <script src="js/characters/index.js"></script>
     <script src="js/characters/humboldt.js"></script>
     <script src="js/characters/kim-jeong-ho.js"></script>
@@ -365,7 +369,7 @@
     <script src="js/duo.js"></script>
     <script src="js/combat-animation.js"></script>
     <script src="js/versus.js?v=117"></script>
-    <script src="data/cup-rules.js"></script><script src="js/classroom.js?v=117"></script><script src="js/online.js?v=117"></script>
+    <script src="js/raid.js"></script><script src="data/cup-rules.js"></script><script src="js/classroom.js?v=126"></script><script src="js/online.js?v=126"></script>
     <script src="js/main-loop.js"></script>
     <script src="js/portrait.js"></script>
     <script src="js/roster-menu.js?v=117"></script>

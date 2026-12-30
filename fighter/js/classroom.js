@@ -46,6 +46,7 @@ const classroom=(()=>{
  }
  let selectedMode='duel';
  function rules(s){
+  if(s.mode==='raid')return '선생님을 이겨라 · 체력 '+s.boss+' · '+levelNames[s.level];
   const levels=s.levels??[s.level];
   const name=s.mode==='duel'?'1P 난이도 선택':new Set(levels).size>1?'단계별 난이도':levelNames[levels[0]];
   const match=s.mode==='cup'?s.size+'인 토너먼트 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][s.format]:'1대1 대전 · '+(s.goal===2?'3판 2선승제':'단판제');
@@ -83,20 +84,32 @@ const classroom=(()=>{
  el('cup-size').oninput=el('cup-plan').onchange=renderLevels;
  function configure(mode){
   selectedMode=mode;renderLevels();
+  const raid=mode==='raid';
+  for(const id of ['boss-hp-row','boss-avatar-row','raid-explain'])el(id).hidden=!raid;
+  if(raid){el('class-level-label').hidden=false;el('duel-explain').hidden=true}
+  el('class-settings').classList.toggle('raid-mode',raid);
   el('cup-count-label').hidden=el('cup-goal-label').hidden=mode!=='cup';
   el('duel-goal-label').hidden=mode!=='duel';
-  el('create-class').textContent=(mode==='cup'?'토너먼트':'1대1')+' 교실 만들기';
+  el('create-class').textContent=(raid?'협동 대전':mode==='cup'?'토너먼트':'1대1')+' 교실 만들기';
   classMode('create')
  }
  function classMode(mode){
   for(const id of ['options','join','modes','create'])el('class-'+id).hidden=id!==mode;
-  panel.querySelector('h2').textContent={options:'교실 대전',join:'교실 대전 · 방 입장',modes:'대전 방식 선택',create:selectedMode==='cup'?'토너먼트 설정':'1대1 대전 설정'}[mode];
+  panel.querySelector('h2').textContent={options:'교실 대전',join:'교실 대전 · 방 입장',modes:'대전 방식 선택',create:selectedMode==='raid'?'선생님을 이겨라':selectedMode==='cup'?'토너먼트 설정':'1대1 대전 설정'}[mode];
   status.textContent='';
   if(mode==='join')code.focus();
   if(mode==='create')el('capacity').focus()
  }
  el('choose-create').onclick=()=>classMode('modes');
  el('choose-duel').onclick=()=>configure('duel');
+ ROSTER.forEach((r,i)=>el('boss-avatar').add(new Option(r.name,i)));
+ el('choose-raid').onclick=()=>configure('raid');
+ el('early-start').onclick=()=>run(async()=>{
+  await refreshCount();
+  if(owner.started||owner.entered<2)throw Error('대기 중인 선수가 2명 이상 필요해요.');
+  await post('start?class='+owner.code,{}, {'X-Owner':owner.owner});
+  owner.started=true;displayCount();current=await admit(owner.code,owner);current=owner;panel.hidden=true;onEnter(true)
+ });
  el('choose-cup').onclick=()=>configure('cup');
  el('choose-join').onclick=()=>classMode('join');
  function show(){
@@ -113,7 +126,10 @@ const classroom=(()=>{
   refreshCount().catch(()=>{})
  }
  function displayCount(){
-  el('attendance').textContent='입장 '+(owner.count??0)+' / '+owner.limit+'명　·　'+rules(owner)
+  el('play-class').hidden=owner.mode==='raid'||!!owner.started;
+  el('view-class').textContent=owner.mode==='raid'?'선생님 입장':owner.mode==='cup'?'대진표 보기':'관전하기';
+  el('early-start').hidden=owner.mode!=='cup'||!!owner.started;
+  el('attendance').textContent=owner.mode==='cup'?'선수 '+(owner.entered||0)+' / '+owner.size+'명 · '+(owner.started?'진행 중':rules(owner)):'입장 '+(owner.count??0)+' / '+owner.limit+'명　·　'+rules(owner)
  }
  async function refreshCount(){
   const saved=owner;if(!saved)return;
@@ -175,6 +191,7 @@ const classroom=(()=>{
   }
   const uniform=el('class-hints').value==='1';
   options.initials=mode==='duel'?[uniform]:GEO_CUP_RULES.stages(size).map(s=>el('cup-plan').value==='fixed'?uniform:(customHints.get(s.name)??(s.level<2)));
+  if(mode==='raid')Object.assign(options,{boss:+el('boss-hp').value,teacher:+el('boss-avatar').value,level,initials:[uniform]});
   owner=await post('create',{mode,limit,...options});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{

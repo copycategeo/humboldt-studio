@@ -90,6 +90,11 @@ const net=(()=>{
  function enterClass(watch){
   viewer=!!watch;publicMode=false;
   const s=classroom.session;
+  if(s.mode==='raid'){
+   const enter=hero=>hero===null?leaveClass():RaidUI.open(s,hero,watch,leaveClass);
+   if(watch)return enter(s.teacher);
+   openRoster(false,enter);$('roster-confirm').textContent='협동 대전 참가';return
+  }
   if(!s.mode)return lanMenu(); // Classes created before V116.
   cup=s.mode==='cup';lastBoard=null;boardPage=0;
   function proceed(id){
@@ -202,6 +207,9 @@ const net=(()=>{
  let boardPage=0,lastBoard;
  for(const dir of [-1,1])$(dir<0?'cup-prev':'cup-next').onclick=()=>{boardPage+=dir;boardState(lastBoard)};
  function boardState(m){
+  $('cup-now').hidden=!classroom.session?.owner||!!m.rounds.length;
+  $('cup-now').disabled=m.players.length<2;
+  $('cup-now').onclick=()=>socket?.send(JSON.stringify({start:true}));
   const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
   const stages=m.stages||GEO_CUP_RULES.stages(size,classroom.session.format).map(s=>({...s,level:classroom.session.level??1}));
   const title=i=>stages[i].name;

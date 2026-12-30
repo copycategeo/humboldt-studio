@@ -120,8 +120,16 @@ const duelCountries = `76 브라질 -53 -11 78
 320 과테말라 -90.3 15.6 12
 591 파나마 -80 8.5 15
 188 코스타리카 -84 9.8 11`.split('\n').map(s=>s.split(' '));
+// Keep the shared question indices stable for network matches.
+const easyCountryIds=new Set([
+ '410','408','156','392','496','158',
+ '704','764','360','608','356','682','792',
+ '826','250','276','380','724','643','352',
+ '818','710','840','124','484',
+ '76','32','152','36','554'
+]);
 const quizPools = [30,60,90,120].map((count,level)=>
- duelCountries.flatMap(([id],i)=>level===0?(i<32&&id!=='398'&&id!=='578'?[i]:[]):i<count?[i]:[]));
+ duelCountries.flatMap(([id],i)=>(level===0?easyCountryIds.has(id):i<count)?[i]:[]));
 const quizSeconds=[15,15,10,10];
 function shuffledQuiz(level,previous=-1,opener=-1){
  const pool=quizPools[level].slice();

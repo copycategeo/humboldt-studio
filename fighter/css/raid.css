@@ -1,0 +1,52 @@
+#class-panel #class-forms #class-settings.raid-mode label{grid-column:auto;order:0}
+#class-panel #class-forms #class-settings.raid-mode #boss-avatar-row{grid-column:1/-1;order:6}
+#class-panel #class-forms #class-settings.raid-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
+#class-modes small,#raid-explain{word-break:keep-all}
+#class-share #early-start,#cup-now:not(:disabled){background:#11635e;color:white}
+#raid,#raid *{box-sizing:border-box}
+#raid[open]{display:flex;flex-direction:column}
+#raid{position:fixed;inset:0;margin:0;border:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#090f1e;color:#edf4ff;padding:1.4vw;gap:1.1vw;font:700 clamp(13px,1.2vw,28px)/1.4 system-ui,sans-serif;text-align:left;overflow:auto}
+#raid [hidden]{display:none!important}
+#raid button,#rans{font:inherit;height:auto;width:auto;min-height:0;letter-spacing:0;padding:.58em .9em;border-radius:7px;border:1px solid #47618a;background:#1b304e;color:white;cursor:pointer;box-shadow:none}
+#raid #rstart,#rform button{background:#ffdc62;color:#102039;border-color:#fff1a9;font-weight:900}
+#raid button:disabled{opacity:.6}
+#raid .rtop,#raid .rline,#raid .rbase,#rform{display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.rtop strong{font:italic 1000 1.6em system-ui;color:#ffda58;letter-spacing:-.055em}
+.rtop i{color:white}
+#rid{margin-left:auto;color:#7ee9ee}
+#raid .rbody{display:grid;grid-template-columns:31% 1fr 20%;gap:1vw;min-height:0;flex:1}
+.rquestion,.rfield,.rranks{min-height:0;min-width:0;display:flex;flex-direction:column;border:1px solid #384867;background:#151f34;border-radius:12px;overflow:hidden}
+#raid .rline,#raid .rbase{padding:.85em 1em}
+#rmap{width:100%;height:0;flex:1;min-height:0;display:block}
+#rguide{padding:1.2em;overflow:auto;font-size:1.03em;color:#c8d9ee;line-height:1.65;word-break:keep-all;border-top:1px solid #344565}
+#rguide h2{margin:.25em 0;color:white;font-size:1.45em}
+#rguide em,#rguide b,#rsecs,#rtime,#rmsg,.rranks b,#rcall{color:#ffdc62}
+#rform{margin:.8em .8em 0;padding:.25em;background:#080f20;border:1px solid #f6d376;border-radius:8px}
+#raid #rans{min-width:0;flex:1;background:none;border:none;cursor:text}
+#rmsg{display:grid;place-items:center;height:2.7em;font-size:1.23em}
+.rhud{padding:0 1em 1em}
+#raid .rhud .rline{padding:.5em 0;font-size:1.2em}
+#rtime{font-size:1.35em}
+.rbar,.renergy{background:#050c1d;height:1em;border-radius:3px;overflow:hidden}
+.rbar div,.renergy div,.rrow div div{height:100%;background:linear-gradient(90deg,#ef4154,#ff9c61);transition:width .25s}
+.renergy{height:.36em;margin-top:.35em}
+.renergy div,.rrow div div{background:#57dfdd}
+#rscene{flex:1;min-height:0;position:relative;background-size:cover;background-position:center;overflow:hidden}
+#rscene img{position:absolute;bottom:10%;height:57%;width:43%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 6px 5px #0008)}
+#rboss{right:3%;transform:scaleX(-1)}
+#rhero{left:3%}
+#rscene.rsolo #rboss{right:25%;width:50%;height:64%}
+#rcall,#rsetup{position:absolute;top:7%;width:100%;text-align:center;font-weight:1000;font-size:1.9em;text-shadow:0 2px 4px #000,1px 1px 0 #000}
+#rsetup{font-size:1em;background:#08172add;top:0;padding:1em;display:grid;justify-items:center}
+#rsetup strong{font-size:2.25em;letter-spacing:.12em;color:#ffdb66}
+#rsetup button{margin-top:.6em}
+#rme{color:#8aeaff}
+#rlist{overflow:auto;flex:1}
+.rrow{display:grid;grid-template-columns:1.55em 1fr auto;padding:.67em;align-items:center;border-top:1px solid #2c4163;font-size:.93em}
+.rrow span,.rrow small{color:#a7bcdb}
+.rrow small{display:block;font-size:.8em}
+.rrow div div{height:3px;margin-top:.25em}
+.rrow.mine{background:#13435b}
+@media(max-width:820px){#raid{font-size:12px}#raid .rbody{grid-template-columns:39% 1fr}.rranks{grid-column:1/-1;max-height:20vh}#raid .rline,#raid .rbase{padding:.35em}.rrow{padding:4px}#rsetup{padding:.3em}#rsetup strong{font-size:1.35em}#rguide{padding:.7em}#rform{margin:3px}#rmsg{height:1.65em}#rlist{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:580px) and (orientation:portrait){#raid .rbody{grid-template-columns:1fr;grid-template-rows:32% 1fr 15%}.rfield{grid-row:1}.rtop strong{display:none}#rlist{grid-template-columns:repeat(2,1fr)}#rsetup{grid-template-columns:1fr 1fr}#raid .rhud .rline{padding:1px;font-size:1em}.rhud{padding:0 .5em .3em}#raid .rbar{height:.55em}}
+@media(max-height:520px) and (orientation:landscape){#raid .rbody{grid-template-rows:1fr 60px;min-height:255px}#raid .rranks{display:grid;grid-template-columns:105px 1fr;max-height:none}.rtop strong{display:none}#rsetup{grid-template-columns:1fr 1fr}#raid .rhud .rline{padding:0}.rhud{padding:0 .6em .35em}}

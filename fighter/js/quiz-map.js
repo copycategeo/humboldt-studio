@@ -1,8 +1,9 @@
 let cur,
   deck = [],
   n = 0;
-function map() {
-  let [id, _, x, y, w] = cur, canvas = $('atlas'), c = canvas.getContext('2d');
+function map(){drawQuizMap(cur,$('atlas'),mobileLayout)}
+function drawQuizMap(country,canvas,mobileLayout){
+  let [id, _, x, y, w] = country, c = canvas.getContext('2d');
   // The desktop map retains the original fixed drawing geometry. On small screens
   // redraw both maps at the actual available aspect ratio instead of stretching them.
   const W = mobileLayout ? Math.max(1,canvas.clientWidth) : 512;

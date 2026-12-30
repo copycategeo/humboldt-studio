@@ -3,9 +3,9 @@ import {Room} from './room.mjs';
 import {randomInt} from 'node:crypto';
 const send=(p,m)=>{if(p.c.readyState===1)p.c.send(JSON.stringify(m))};
 export class Cup{
- constructor(size=10,format=0,level=1,initials=[]){this.stages=GEO_CUP_RULES.stages(size,format).map((stage,i)=>({...stage,initials:!!initials[i],level:Array.isArray(level)?level[i]:level}));this.format=format;this.size=size;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
- join(c,role,hero,label){
-  const watch=role==='watch';
+ constructor(size=10,format=0,level=1,initials=[]){this.stages=GEO_CUP_RULES.stages(size,format).map((stage,i)=>({...stage,initials:!!initials[i],level:Array.isArray(level)?level[i]:level}));this.format=format;this.size=size;this.capacity=size;this.originalStages=this.stages;this.members=new Set();this.entrants=[];this.rounds=[];this.current=[];this.done=false}
+ join(c,role,hero,label,admin=false){
+  const watch=role==='watch'||this.rounds.length>0;
   if(!watch&&(this.rounds.length||this.entrants.some(p=>p.label===label)))return c.close(4005);
   const p={c,label,hero,watch};this.members.add(p);
   if(!watch)this.entrants.push(p);
@@ -14,6 +14,7 @@ export class Cup{
    const text=raw.toString();if(text==='ping')return send(p,{pong:1});
    let m;try{m=JSON.parse(text)}catch{return}
    if(!m||typeof m!=='object')return;
+   if(admin&&m.start===true&&!this.rounds.length)return this.start();
    if(p.game){
     if(typeof m.answer==='string'&&m.game===p.game.id&&!p.game.settled)p.game.room.answer(p.game.pair.indexOf(p),m);
     return
@@ -24,7 +25,17 @@ export class Cup{
     if(g){this.detach(p);p.view=g;g.room.clients.add(c);send(p,{seat:-1,label:'관전',game:g.id});g.room.sync(c)}
    }
   });
-  if(!watch&&this.entrants.length===this.size){
+  if(!watch&&this.entrants.length===this.size)this.start();else this.board()
+ }
+ start(){
+  if(this.rounds.length||this.entrants.length<2||this.entrants.some(p=>p.c.readyState!==1))return false
+  const previous=this.stages;
+  this.size=this.entrants.length;
+  this.stages=GEO_CUP_RULES.stages(this.size,this.format).map((s,i,list)=>{
+   const old=previous.find(v=>v.name===s.name)||previous[previous.length-list.length+i]
+   return {...s,level:old.level,initials:old.initials}
+  })
+  {
    const a=this.entrants.slice();
    for(let i=a.length-1;i>0;i--){
     const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]
@@ -35,7 +46,7 @@ export class Cup{
     a.splice(0,1+Math.ceil((i+1)*games/slots)-Math.ceil(i*games/slots))
    );
    this.stage(pairs)
-  }else this.board()
+  }return true
  }
  detach(p){if(p.view){p.view.room.clients.delete(p.c);p.view=null;send(p,{returnBoard:true})}}
  board(){
@@ -95,7 +106,7 @@ export class Cup{
   if(!this.entrants.some(q=>this.members.has(q))){
    clearTimeout(this.pending);this.pending=null;
    for(const g of this.current){clearTimeout(g.timer);if(g.room)clearTimeout(g.room.timer)}
-   this.entrants=[];this.current=[];this.rounds=[];this.done=false;
+   this.entrants=[];this.current=[];this.rounds=[];this.done=false;this.size=this.capacity;this.stages=this.originalStages;
    for(const q of this.members)this.detach(q)
   }
   this.board()
