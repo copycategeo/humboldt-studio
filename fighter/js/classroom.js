@@ -62,7 +62,7 @@ const classroom=(()=>{
   const list=el('stage-levels');
   list.replaceChildren();list.hidden=!cup||fixed;
   if(list.hidden)return;
-  const stages=[{name:'예선',level:0},...GEO_CUP_RULES.stages(64)];
+  const stages=GEO_CUP_RULES.stages(16);
   for(const stage of stages){
    const label=document.createElement('label'),select=document.createElement('select');
    label.textContent=stage.name;select.dataset.stage=stage.name;
@@ -252,11 +252,7 @@ const classroom=(()=>{
   if(e.key==='Enter'&&e.target===code)join();
 
  };
- return {show,rules,remember,transport,terminate(){
-  if(owner&&confirm('대회를 종료하고 교실을 닫을까요?'))run(async()=>{
-   await post('end?class='+owner.code,{}, {'X-Owner':owner.owner});owner=null;remember();location.reload()
-  })
- },get session(){return current},watchRooms,
+ return {show,rules,remember,transport,get session(){return current},watchRooms,
  init(fn){
   onEnter=fn;
  }}

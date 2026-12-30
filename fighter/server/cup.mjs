@@ -44,6 +44,7 @@ export class Cup{
      return this.board()
     }
    }
+   if(admin&&m.stop===true&&this.rounds.length)return this.resetLobby();
    if(admin&&m.start===true&&!this.rounds.length)return this.start();
    if(p.game){
     if(!p.game.paused&&typeof m.answer==='string'&&m.game===p.game.id&&!p.game.settled)p.game.room.answer(p.game.pair.indexOf(p),m);
@@ -60,7 +61,7 @@ export class Cup{
  start(){
   if(this.rounds.length||this.entrants.length<2||this.entrants.some(p=>p.c.readyState!==1))return false
   const previous=this.stages;
-  this.size=this.entrants.length;
+  this.size=this.entrants.length;this.series=(this.series||0)+1;
   this.stages=GEO_CUP_RULES.stages(this.size,this.format).map((s,i,list)=>{
    const old=(s.name==='예선'&&this.pre)||previous.find(v=>v.name===s.name)||previous[previous.length-list.length+i]
    return {...s,level:old.level,initials:old.initials}
@@ -86,7 +87,7 @@ export class Cup{
  }
  stage(pairs){
   const prior=this.rounds.length;
-  this.current=pairs.map((pair,index)=>({pair,id:100*prior+index,status:'진행 중'}));
+  this.current=pairs.map((pair,index)=>({pair,id:1000*(this.series-1)+100*prior+index,status:'진행 중'}));
   this.rounds.push(this.current);
   for(const g of this.current){
    const live=g.pair.filter(p=>this.members.has(p));
@@ -122,12 +123,28 @@ export class Cup{
  }
  progress(){
   if(this.done||this.pending||!this.current.length||this.current.some(g=>!g.settled||g.room?.clients.size))return;
-  if(this.current.length===1){this.done=true;this.board();return}
+  if(this.current.length===1){
+   this.done=true;this.board();
+   this.pending=setTimeout(()=>this.resetLobby(),3000);return
+  }
   this.pending=setTimeout(()=>{
    this.pending=null;
    const pairs=[];for(let i=0;i<this.current.length;i+=2)pairs.push([this.current[i].winner,this.current[i+1].winner]);
    this.stage(pairs)
   },3500)
+ }
+ resetLobby(){
+  clearTimeout(this.pending);this.pending=null;
+  for(const g of this.current){clearTimeout(g.timer);clearTimeout(g.room?.timer)}
+  for(const p of this.members){
+   clearTimeout(p.grace);p.grace=null;
+   if(p.c.readyState!==1){this.members.delete(p);continue}
+   this.detach(p);
+   if(p.game){p.game=null;send(p,{returnBoard:true})}
+  }
+  this.entrants=this.entrants.filter(p=>this.members.has(p)&&!p.watch);
+  this.current=[];this.rounds=[];this.done=false;this.size=this.capacity;this.stages=this.originalStages;
+  this.board()
  }
  pause(g){
   if(g.paused||g.room.s.phase==='over')return;

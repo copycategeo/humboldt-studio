@@ -1,5 +1,9 @@
 #class-panel #class-forms #class-settings.raid-mode label{grid-column:auto;order:0}
-#class-panel #class-forms #class-settings.raid-mode #boss-avatar-row{grid-column:1/-1;order:6}
+#class-panel #class-forms #class-settings.raid-mode #class-level-label,
+#class-panel #class-forms #class-settings.raid-mode #class-hints-label{grid-column:auto;order:1}
+#class-panel #class-forms #class-settings.raid-mode #boss-avatar-row,
+#class-panel #class-forms #class-settings.raid-mode #class-concept-row{grid-column:auto;order:2}
+#class-panel #class-forms #class-settings.raid-mode:has(#class-concept-row[hidden]) #boss-avatar-row{grid-column:1/-1}
 #class-panel #class-forms #class-settings.raid-mode{grid-template-columns:repeat(2,minmax(0,1fr))}
 #class-modes small,#raid-explain{word-break:keep-all}
 #class-share #early-start,#cup-now:not(:disabled){background:#11635e;color:white}

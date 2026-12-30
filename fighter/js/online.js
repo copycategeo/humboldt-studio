@@ -206,6 +206,11 @@ const net=(()=>{
  }
  let boardPage=0,lastBoard;
  for(const dir of [-1,1])$(dir<0?'cup-prev':'cup-next').onclick=()=>{boardPage+=dir;boardState(lastBoard)};
+ function endCup(){
+  const channel=socket;
+  confirmKick('',()=>channel===socket&&channel?.readyState===1&&!!lastBoard?.rounds.length&&!!classroom.session?.owner,
+    ()=>channel.send(JSON.stringify({stop:true})), '대회 종료','진행 중인 대회를 종료하고 대기실로 돌아갈까요?','종료')
+ }
  function boardState(m){
   const admin=!!classroom.session?.owner;
   const toggle=$('cup-role-switch');
@@ -217,15 +222,15 @@ const net=(()=>{
    openRoster(false,id=>{board.hidden=false;if(id!==null)socket?.send(JSON.stringify({play:true,hero:id}))});
    $('roster-confirm').textContent='토너먼트 참가'
   };
-  $('cup-end').hidden=!admin||!m.rounds.length;
-  $('cup-end').onclick=classroom.terminate;
+  $('cup-end').hidden=!admin||!m.rounds.length||m.done;
+  $('cup-end').onclick=endCup;
   if(admin){classroom.session.participate=!!m.me;classroom.remember()}
   $('cup-now').hidden=!classroom.session?.owner||!!m.rounds.length;
   $('cup-now').disabled=m.players.length<2;
   $('cup-now').onclick=()=>socket?.send(JSON.stringify({start:true}));
   const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
   const stages=m.stages||GEO_CUP_RULES.stages(size,classroom.session.format).map(s=>({...s,level:classroom.session.level??1}));
-  const title=i=>stages[i].name;
+  const title=i=>stages[i].name==='예선'&&total>4?'예선 '+(i+1)+'차':stages[i].name;
   const summary=s=>[s.name,levelNames[s.level],poolSize(s.level,classroom.session.kr),s.goal===2?'3판 2선승제':'단판제',s.initials?'초성 켜짐':'초성 꺼짐'].join('  |  ');
   const current=Math.max(stage,0);
   $('cup-rules').textContent=stage<0?'교실 코드　'+classroom.session.code:summary(stages[current]);
@@ -241,7 +246,7 @@ const net=(()=>{
   if(!active){$('lobby').hidden=true;board.hidden=!$('roster-screen').hidden}
   const winner=m.rounds.at(-1)?.[0]?.winner;
   grid.style.gridTemplateColumns='';grid.classList.toggle('large-stage',big);
-  $('cup-status').textContent=m.done?'우승　'+(winner||'대회 종료'):stage>=0?title(stage)+' 진행 중':'현재 참가 '+m.players.length+'명　·　'+(admin?'2명부터 시작할 수 있어요.':'선생님의 시작을 기다리는 중');
+  $('cup-status').textContent=m.done?(winner?'우승　'+winner:'대회 종료')+'　·　잠시 후 대기실로 이동합니다.':stage>=0?title(stage)+' 진행 중':'현재 참가 '+m.players.length+'명　·　'+(admin?'2명부터 시작할 수 있어요.':'선생님의 시작을 기다리는 중');
   $('cup-note').textContent=(m.me?'나　'+m.me:'관전 중')+(m.rounds.length&&!m.done?'　·　진행 중인 경기를 누르면 관전합니다.':'');
   if(!m.rounds.length){
    for(let i=boardPage*10;i<Math.min(m.players.length,boardPage*10+10);i++){
@@ -253,7 +258,10 @@ const net=(()=>{
     const label=document.createElement('span');label.textContent=(i+1)+'　'+(m.players[i]||'참가 대기');el.append(label);grid.append(el);
     if(admin&&m.players[i]!==m.me){
      const kick=document.createElement('button');kick.textContent='강퇴';kick.className='cup-remove';
-     kick.onclick=()=>{if(confirm(m.players[i]+' 참가자를 내보낼까요?'))socket.send(JSON.stringify({kick:m.players[i]}))};el.append(kick)
+     kick.onclick=()=>{
+      const target=m.players[i],channel=socket;
+      confirmKick(target,()=>channel===socket&&channel?.readyState===1&&!board.hidden&&!lastBoard.rounds.length&&lastBoard.players.includes(target),()=>channel.send(JSON.stringify({kick:target})))
+     };el.append(kick)
     }
    }
    return
@@ -310,7 +318,8 @@ const net=(()=>{
  $('vs-kick').onclick=()=>{
   if(!staging||seat!==0||staging.heroes.length!==2||cup||socket?.readyState!==1)return;
   const version=staging.rosterVersion;
-  if(confirm(staging.labels[1]+' 님을 방에서 내보낼까요?')&&socket?.readyState===1)socket.send(JSON.stringify({kick:true,version}))
+  const channel=socket,target=staging.labels[1];
+  confirmKick(target,()=>channel===socket&&channel.readyState===1&&seat===0&&staging?.rosterVersion===version&&staging.labels[1]===target,()=>channel.send(JSON.stringify({kick:true,version})))
  }
  $('vs-map').onchange=e=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({kr:e.target.value==='kr'}))
@@ -443,7 +452,7 @@ const net=(()=>{
    for(let i=0;i<2;i++)$('fighter-name'+i).textContent=(seat===i?'나 · ':'')+m.labels[i];
    gameMain.classList.add('net-match');
    if(cup&&classroom.session?.owner&&!$('cup-live-end')){
-    const end=document.createElement('button');end.id='cup-live-end';end.textContent='대회 종료';end.onclick=classroom.terminate;$('pause').before(end)
+    const end=document.createElement('button');end.id='cup-live-end';end.textContent='대회 종료';end.onclick=endCup;$('pause').before(end)
    }
    $('net-side').hidden=false;$('net-side').textContent=seat<0?'관전':(seat+1)+'P';
    $('pause').textContent=cup&&viewing?'대진표로 돌아가기':'← 돌아가기';$('pause').title='돌아가기';$('pause').onclick=returnFromMatch;

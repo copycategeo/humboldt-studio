@@ -48,9 +48,9 @@ const RaidUI=(()=>{
   }
   el('players').onclick=e=>{
    const id=Number(e.target.dataset.remove)
-   if(me===0&&id&&confirm(name(id)+' 참가자를 내보낼까요?'))send({kick:id})
+   if(me===0&&id)confirmKick(name(id),()=>!closed&&me===0&&m.phase==='wait'&&m.team.some(p=>p.id===id),()=>send({kick:id}))
   }
-  el('stop').onclick=()=>{if(me===0&&confirm('경기를 종료할까요?'))send({stop:true})}
+  el('stop').onclick=()=>{if(me===0)confirmKick('',()=>!closed&&!['wait','end'].includes(m.phase),()=>send({stop:true}),'경기 종료','경기를 종료하고 대기실로 돌아갈까요?','종료')}
   const clock=()=>Date.now()+offset
   function tick(){
    if(!m||closed)return
@@ -60,7 +60,7 @@ const RaidUI=(()=>{
    el('secs').textContent=['ask','wave'].includes(m.phase)?left.toFixed(1)+'초':''
    if(m.phase==='ready')el('call').textContent='READY  '+Math.ceil(left)
    const row=quizRows(s.kr)[m.q]
-   el('msg').textContent=m.phase==='result'?'정답　'+row[1].split('/')[0]:m.phase==='end'?'최종 순위':me<0?'관전 중':now<bad?'오답! 다시 입력하세요.':m.phase==='ask'&&s.initials[0]&&now-m.asked>=(s.level===0?3000:5000)?initialText(row[1]):''
+   el('msg').textContent=m.phase==='result'?'정답　'+row[1].split('/')[0]:m.phase==='end'?'최종 순위 · 잠시 후 대기실로 이동합니다.':me<0?'관전 중':now<bad?'오답! 다시 입력하세요.':m.phase==='ask'&&s.initials[0]&&now-m.asked>=(s.level===0?3000:5000)?initialText(row[1]):''
   }
   const interval=setInterval(tick,100)
   function paint(){if(m?.q!=null&&!el('map').hidden)drawQuizMap(quizRows(s.kr)[m.q],el('map'),true)}
@@ -203,6 +203,7 @@ const RaidUI=(()=>{
    const prev=m;m=v;offset=m.now-Date.now()
    showConcept(s.kr&&s.concept&&['ask','wave'].includes(m.phase),quizRows(s.kr)[m.q],el('concept'))
    const mine=me===0?m.boss:m.team.find(p=>p.id===me),wait=m.phase==='wait',end=m.phase==='end',fresh=m.seq!==prev?.seq
+   if(wait&&prev?.phase==='end'){rows.clear();el('list').replaceChildren();resetHits();input.value=''}
    el('stop').hidden=me!==0||wait||end
    const act=!m.paused&&mine&&mine.hp&&!mine.at&&(m.phase==='ask'||m.phase==='wave')
    el('id').textContent=me===0?'교사':me<0?'관전':name(me)

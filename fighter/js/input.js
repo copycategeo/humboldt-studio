@@ -132,3 +132,26 @@ document.onvisibilitychange = () => {
   if (document.hidden && !paused && !["over", "ready"].includes(state))
     toggle();
 };
+
+// A browser confirm() can take the host out of fullscreen. Keep the prompt in the game.
+function confirmKick(label,valid,remove,title='참가자 강퇴',question=label+' 님을 내보낼까요?',action='강퇴'){
+ if(document.getElementById('kick-dialog')||!valid())return;
+ const box=document.createElement('dialog');
+ box.id='kick-dialog';
+ box.setAttribute('aria-labelledby','kick-title');
+ box.setAttribute('aria-describedby','kick-question');
+ box.innerHTML='<h2 id="kick-title">참가자 강퇴</h2><p id="kick-question"></p><div><button type="button" autofocus>취소</button><button type="button">강퇴</button></div>';
+ box.querySelector('h2').textContent=title;box.querySelector('p').textContent=question;
+ const [cancel,accept]=box.querySelectorAll('button');
+ accept.textContent=action;cancel.onclick=()=>box.close();
+ accept.onclick=()=>{
+  accept.disabled=true;
+  box.close();
+  if(valid())remove()
+ };
+ box.onkeydown=e=>e.stopPropagation();
+ document.body.append(box);
+ box.showModal();
+ const check=setInterval(()=>{if(!valid())box.close()},200);
+ box.onclose=()=>{clearInterval(check);box.remove()}
+}

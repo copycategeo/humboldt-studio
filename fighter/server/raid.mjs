@@ -4,7 +4,20 @@ import '../data/countries.js';
 import '../data/raid-engine.js';
 export class Raid{
  constructor(s){this.grace=new Map();this.clients=new Map();this.game=new GeoRaid(s,m=>this.broadcast(m))}
+ resetLobby(){
+  this.returnTimer=null
+  const old=this.game
+  if(old.phase!=='end')return
+  const live=new Set(this.clients.values())
+  for(const p of this.grace.values())clearTimeout(p.timer)
+  this.grace.clear()
+  const next=this.game=new GeoRaid(old.s,m=>this.broadcast(m))
+  next.seq=old.seq+1
+  for(const p of old.team)if(live.has(p.id))next.join(p.id,p.hero)
+  next.push()
+ }
  broadcast(m){
+  if(m.phase==='end'&&!this.returnTimer)this.returnTimer=setTimeout(()=>this.resetLobby(),3000)
   // Batch simultaneous responses, sending one snapshot to all clients.
   this.frame=m
   if(this.flush)return
@@ -46,5 +59,5 @@ export class Raid{
    this.grace.set(id,{timer,token:seat?.token})
   })
  }
- close(){for(const p of this.grace.values())clearTimeout(p.timer);this.grace.clear();clearTimeout(this.game.timer);clearTimeout(this.flush);this.clients.clear()}
+ close(){clearTimeout(this.returnTimer);for(const p of this.grace.values())clearTimeout(p.timer);this.grace.clear();clearTimeout(this.game.timer);clearTimeout(this.flush);this.clients.clear()}
 }

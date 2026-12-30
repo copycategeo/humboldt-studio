@@ -246,8 +246,21 @@ body :is(button,select,a,input):focus-visible{outline:3px solid #78e8ff!importan
 #rplayers [data-remove]{font-size:.9em;padding:.35em}
 #cup-live-end{width:auto}
 .cup-head{gap:6px;flex-wrap:wrap}
-#class-panel #class-forms #class-settings.raid-mode #boss-avatar-row{grid-column:auto;order:0}
-#class-panel #class-forms #class-settings.raid-mode #class-hints-label{grid-column:1/-1}
+
 #class-forms #stage-levels{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:900px){#class-forms #stage-levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){#class-forms #stage-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.cup-head button,#cup-grid .player-slot .cup-remove{font-size:11px;padding:3px}}
+
+#kick-dialog{width:min(90vw,390px);margin:auto;max-height:94dvh;padding:clamp(12px,3vh,26px);border:1px solid #7191ba;border-radius:12px;background:#101e36;color:white;text-align:center;box-shadow:0 14px 48px #0008}
+#kick-dialog::backdrop{background:#030b19bd}
+#kick-dialog h2{margin:0;color:#ffd465;font:bold 23px sans-serif}
+#kick-dialog p{font:600 17px/1.4 sans-serif;margin:clamp(8px,3vh,22px) 0}
+#kick-dialog div{display:flex;gap:12px}
+#kick-dialog button{flex:1;height:46px;border:1px solid #7191ba;border-radius:6px;background:#21395a;color:white;font:bold 17px sans-serif}
+#kick-dialog button:last-child{background:#802e40;border-color:#c77582}
+#kick-dialog button:hover{background:#ffd465;color:#132036}
+#kick-dialog button:focus-visible{outline:2px solid #84eeee;outline-offset:2px}
+#class-panel #class-settings:has(#cup-plan-label:not([hidden])) #class-concept-row{order:3}
+#class-panel #class-settings:has(#cup-plan-label:not([hidden])) #cup-plan-label{order:4}
+#class-panel #class-settings:has(#cup-plan-label:not([hidden])) #cup-goal-label{order:5}
+#class-panel #class-settings:has(#cup-plan-label:not([hidden])):has(#class-concept-row:not([hidden])) #cup-goal-label{grid-column:1/-1}
