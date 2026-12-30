@@ -1,4 +1,4 @@
-# GEO FIGHTER · V126
+# GEO FIGHTER · V128
 
 기존 humboldt-studio 저장소의 fighter 폴더에서 게임만 빌드합니다. 홈페이지는 GitHub Pages에서 제공합니다.
 
