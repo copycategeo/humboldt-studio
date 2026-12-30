@@ -46,11 +46,12 @@ const classroom=(()=>{
  }
  let selectedMode='duel';
  function rules(s){
-  if(s.mode==='raid')return '선생님을 이겨라 · 체력 '+s.boss+' · '+levelNames[s.level];
+  const prefix=s.kr?'한국지도 · ':'세계지도 · ';
+  if(s.mode==='raid')return prefix+'선생님을 이겨라 · 체력 '+s.boss+' · '+levelNames[s.level];
   const levels=s.levels??[s.level];
   const name=s.mode==='duel'?'1P 난이도 선택':new Set(levels).size>1?'단계별 난이도':levelNames[levels[0]];
   const match=s.mode==='cup'?s.size+'인 토너먼트 · '+['준결승부터 3판 2선승제','전체 단판제','전체 3판 2선승제'][s.format]:'1대1 대전 · '+(s.goal===2?'3판 2선승제':'단판제');
-  return s.mode?match+' · '+name:'기존 교실'
+  return s.mode?prefix+match+' · '+name:'기존 교실'
  }
  const customLevels=new Map(),customHints=new Map();
  function renderLevels(){
@@ -80,6 +81,10 @@ const classroom=(()=>{
    label.htmlFor=select.id='difficulty-'+list.children.length;
    group.append(label,toggle,select);list.append(group)
   }
+ }
+ el('class-map').onchange=()=>{
+  levelOptions(el('class-level'),el('class-map').value==='kr')
+  if(selectedMode==='cup')renderLevels()
  }
  el('cup-size').oninput=el('cup-plan').onchange=renderLevels;
  function configure(mode){
@@ -192,7 +197,7 @@ const classroom=(()=>{
   const uniform=el('class-hints').value==='1';
   options.initials=mode==='duel'?[uniform]:GEO_CUP_RULES.stages(size).map(s=>el('cup-plan').value==='fixed'?uniform:(customHints.get(s.name)??(s.level<2)));
   if(mode==='raid')Object.assign(options,{boss:+el('boss-hp').value,teacher:+el('boss-avatar').value,level,initials:[uniform]});
-  owner=await post('create',{mode,limit,...options});remember();show()
+  owner=await post('create',{mode,limit,kr:el('class-map').value==='kr',...options});remember();show()
  });
  el('play-class').onclick=()=>run(async()=>{
   current=await admit(owner.code);

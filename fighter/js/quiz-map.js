@@ -3,6 +3,7 @@ let cur,
   n = 0;
 function map(){drawQuizMap(cur,$('atlas'),mobileLayout)}
 function drawQuizMap(country,canvas,mobileLayout){
+  if(country?.length===3)return koreaMap.paint(canvas,country[0],mobileLayout);
   let [id, _, x, y, w] = country, c = canvas.getContext('2d');
   // The desktop map retains the original fixed drawing geometry. On small screens
   // redraw both maps at the actual available aspect ratio instead of stretching them.

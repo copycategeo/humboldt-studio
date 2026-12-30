@@ -40,7 +40,7 @@ const versus=(()=>{
   box(0,0,1600,900,'#253958');
   box(0,0,1600,900,'#07132d66');
   box(0,0,1600,98,'#06142aea');box(0,96,1600,3,'#ffca50');
-  label(room+(data.levelFixed?'   ·   교실 설정   ·   '+['쉬움','보통','어려움','아주 어려움'][data.levels[0]]+'   ·   '+(data.goal===2?'3판 2선승제':'단판제'):data.fixed?'   ·   1P가 문제 난이도를 정합니다':'   ·   1P가 문제 난이도와 경기 방식을 정합니다'),800,51,36,'#ffdb6a',1450);
+  label(room+(data.levelFixed?'   ·   교실 설정   ·   '+['쉬움','보통','어려움','아주 어려움'][data.levels[0]]+'   ·   '+(data.goal===2?'3판 2선승제':'단판제'):data.fixed?'   ·   1P가 문제 난이도를 정합니다':'   ·   1P가 지도와 문제 난이도, 경기 방식을 정합니다'),800,51,36,'#ffdb6a',1450);
   const joined=data.heroes.length===2,ms=time*1000+data.now-data.arrived;
   for(let i=0;i<2;i++){
    const x=i?1190:410,id=data.heroes[i],ghost=id==null;
@@ -108,7 +108,9 @@ const versus=(()=>{
    const goal=$('vs-goal');
    goal.value=m.goal||1;goal.disabled=m.fixed||player!==0||!!m.ready[0];
    goal.title=m.fixed?'교실 개설자 설정':player===0?'경기 방식 선택':'방장 설정';
-   const level=$('vs-level');
+   const level=$('vs-level'),mapType=$('vs-map');
+   mapType.value=m.kr?'kr':'world';mapType.disabled=m.fixed||player!==0||!!m.ready[0];mapType.hidden=player<0;
+   levelOptions(level,m.kr);
    level.hidden=player<0||!m.levels;
    level.value=String(m.levels?.[0]??1);
    level.disabled=!!m.levelFixed||player!==0||!!m.ready[0];

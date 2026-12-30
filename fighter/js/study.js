@@ -234,9 +234,10 @@
   choose(id)
  };
  new ResizeObserver(()=>fit()).observe(box);
- $('menu-study').onclick=()=>{
+ $('menu-study').onclick=()=>{menu.hidden=true;chooseMap(kr=>{
+  if(kr)return openKoreaStudy();
   $('menu-status').textContent='';title.classList.add('studying');menu.hidden=true;root.hidden=false;trail.length=0;open(-1);canvas.focus({preventScroll:true});
- };
+ })};
  $('st-back').onclick=()=>{root.hidden=true;title.classList.remove('studying');menu.hidden=false;canvas.width=canvas.height=1;$('menu-study').focus()};
  root.onkeydown=e=>{
   if(e.key==='Escape'){if(trail.length)$('st-prev').click();else $('st-back').click();return}

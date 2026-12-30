@@ -123,10 +123,10 @@ function aiRoundEnd(){
 }
 let cpuLevel=1,aiLevel=1,aiOpener=-1;
 function preparePractice(){
-  wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
+  setQuizLabels(aiKorea);wins=[0,0];roundNo=1;showScore();deck=[];n=0;next();state='ready';
   $('seconds').textContent=quizSeconds[aiLevel].toFixed(1)+'초';
   timeRatio(1);
-  document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+'문제 '+levelNames[aiLevel]+' · AI '+levelNames[cpuLevel];
+  document.querySelector('footer small').textContent='AI 대전　'+(opponentIndex+1)+' / '+opponents.length+'　·　'+(matchGoal===1?'단판제':'3판 2선승제')+'　·　'+(aiKorea?'한국지도 · ':'')+'문제 '+levelNames[aiLevel]+' · AI '+levelNames[cpuLevel];
 }
 let state = "ready",
   paused = false,
@@ -189,11 +189,11 @@ function next() {
   showInitials(false);
   ko = heavy = decisive = false;
   $("call").className = "";
-  if(!deck.length)deck=shuffledQuiz(aiLevel,duelCountries.indexOf(cur),n===0?aiOpener:-1);
+  if(!deck.length)deck=(aiKorea?KoreaQuiz.deal:shuffledQuiz)(aiLevel,quizRows(aiKorea).indexOf(cur),n===0?aiOpener:-1);
   $("timebar").style.background = "";
   const qIndex=deck.pop();
   if(!n)aiOpener=qIndex;
-  cur=duelCountries[qIndex];
+  cur=quizRows(aiKorea)[qIndex];
   ++n;
   map();
   round = t;

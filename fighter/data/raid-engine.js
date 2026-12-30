@@ -26,7 +26,7 @@ globalThis.GeoRaid=class {
  ask(){
   if(Date.now()>=this.end)return this.timeout()
   this.phase='ask';this.asked=Date.now();this.seq++;
-  if(!this.deck.length)this.deck=GEO_QUIZ.shuffledQuiz(this.s.level,this.q)
+  if(!this.deck.length)this.deck=(this.s.kr?KoreaQuiz.deal:GEO_QUIZ.shuffledQuiz)(this.s.level,this.q)
   this.q=this.deck.pop();this.until=Math.min(this.end,this.asked+GEO_QUIZ.quizSeconds[this.s.level]*1000)
   for(const p of [this.boss,...this.team]){p.at=0;p.pending=false;p.special=false;p.outcome=''}
   this.push();this.plan()
@@ -68,7 +68,7 @@ globalThis.GeoRaid=class {
   if(!p||p.at)return
   const now=Date.now()
   if(now>=this.until)return
-  if(!GEO_QUIZ.duelCountries[this.q][1].split('/').includes(raw.replace(/\s/g,'').toUpperCase()))return false
+  if(!(this.s.kr?KoreaQuiz.rows:GEO_QUIZ.duelCountries)[this.q][1].split('/').includes(raw.replace(/\s/g,'').toUpperCase()))return false
   p.at=now
   if(this.phase==='wave'){
    p.outcome='방어 성공';this.charge(p,15)

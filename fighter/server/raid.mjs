@@ -1,4 +1,5 @@
 import '../data/damage.js';
+import '../data/korea.js';
 import '../data/countries.js';
 import '../data/raid-engine.js';
 export class Raid{

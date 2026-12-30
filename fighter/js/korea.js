@@ -1,0 +1,218 @@
+let aiKorea=false
+function quizRows(kr){return kr?KoreaQuiz.rows:duelCountries}
+function poolSize(i,kr){return kr?KoreaQuiz.counts[i]+'개 지역':(i+1)*30+'개국'}
+function levelOptions(box,kr){
+ Array.from(box.options).forEach((o,i)=>{o.text=levelNames[i]+' · '+poolSize(i,kr)})
+}
+function setQuizLabels(kr){
+ document.querySelector('article .label').firstChild.textContent=kr?'표시된 지역은 어디일까요?':'표시된 나라는 어디일까요?'
+ const input=document.getElementById('entry')
+ input.placeholder=kr?'시·군 이름을 입력하세요':'국가명을 입력하세요'
+ input.setAttribute('aria-label',kr?'시·군 이름':'국가명')
+}
+const koreaMap=(()=>{
+ const {shapes,pins}=KR_SHAPES,provs=Object.keys(KoreaQuiz.provinces),ids=KoreaQuiz.rows.map(r=>r[0])
+ const paths={},bounds={}
+ for(const [id,rings] of Object.entries(shapes)){
+  const p=paths[id]=new Path2D()
+  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity
+  for(const ring of rings){
+   for(let i=0;i<ring.length;i+=2){
+    const x=127+ring[i]/1000,y=36+ring[i+1]/1000
+    l=Math.min(x,l);r=Math.max(x,r);b=Math.min(y,b);t=Math.max(y,t)
+    if(i)p.lineTo(x,-y);else p.moveTo(x,-y)
+   }
+   p.closePath()
+  }
+  bounds[id]=[l,b,r,t]
+ }
+ function view(id){
+  const pr=id.slice(0,2)
+  let [l,b,r,t]=bounds[pr]
+  if(id.length===2||id==='37울릉군'){
+   const [x,y]=pins[id];return [x,y,id==='37울릉군' ? .34 : 1.33]
+  }
+  if(pr==='37')r=129.64
+  if(pr==='31')l=126.3
+  if(pr==='36'){l=125.65;b=33.96}
+  
+  return [(l+r)/2,(b+t)/2,Math.max(1.25,t-b,(r-l)*.49)*1.13]
+ }
+ function paint(canvas,id,mobile,preview=false){
+  const w=preview?340:mobile?Math.max(canvas.clientWidth,1):512,h=preview?155:mobile?Math.max(canvas.clientHeight,1):526
+  if(canvas.width!==w*2)canvas.width=w*2
+  if(canvas.height!==h*2)canvas.height=h*2
+  const c=canvas.getContext('2d'),pr=id.slice(0,2),coral='#ff9380'
+  c.setTransform(2,0,0,2,0,0);c.fillStyle='#405670';c.fillRect(0,0,w,h)
+  function panel(x,y,W,H,detail){
+   c.save();c.translate(x,y);c.beginPath();c.rect(0,0,W,H);c.clip()
+   c.fillStyle='#0b233c';c.fillRect(0,0,W,H);c.strokeStyle='#173654';c.lineWidth=.8
+   for(let i=0;i<W;i+=32)c.strokeRect(i,0,32,H)
+   for(let i=0;i<H;i+=32)c.strokeRect(0,i,W,32)
+   const [cx,cy,span]=detail?view(id):[127.52,35.93,5.89]
+   let k=Math.min(H/span,W/(detail?span*1.38:8.5)*1.22)
+   if(detail){
+    const [l,b,r,t]=bounds[id]
+    k=Math.min(k,W*.46/(.81*Math.max(r-cx,cx-l)),H*.45/Math.max(t-cy,cy-b))
+   }
+   const X=x=>W/2+(x-cx)*k*.81,Y=y=>H/2-(y-cy)*k
+   const fs=Math.max(9,Math.min(15,W/22,H/9))
+   c.save();c.translate(X(0),Y(0));c.scale(.81*k,k);c.lineJoin='round'
+   function land(key,fill,line,width){
+    const [a,b,d,e]=bounds[key]
+    if(X(d)<0||X(a)>W||Y(e)>H||Y(b)<0)return
+    if(fill){c.fillStyle=fill;c.fill(paths[key],'evenodd')}
+    if(line){c.strokeStyle=line;c.lineWidth=width/k;c.stroke(paths[key])}
+   }
+   if(!detail){
+    for(const key of provs)land(key,'#a6cbd6',preview?null:'#14364e',.95)
+    if(!preview)land(pr,coral,coral,1)
+   }else{
+    for(const key of ids)land(key,key.startsWith(pr)?'#add4de':'#688b9f','#254b62',.94)
+    land(id,'#ff5945','#203348',1)
+    for(const key of provs)land(key,null,'#000',mobile?1.65:2)
+   }
+   c.restore()
+   if(!preview){
+    c.font='bold '+fs+'px sans-serif';c.textBaseline='middle'
+    const badge=(txt,l,t,col)=>{
+     const len=c.measureText(txt).width+fs*1.4
+     c.fillStyle='#071729ee';c.fillRect(l,t,len,fs*1.9)
+     c.fillStyle=col;c.fillText(txt,l+fs*.7,t+fs*.95)
+    }
+    if(!detail&&id.length>2){
+     const label=KoreaQuiz.provinces[pr]
+     const [px,py]=({'31':[127.45,37.34],'37':[128.85,36.37],'36':[126.92,34.85],'34':[126.78,36.52],'33':[127.8,36.93],'38':[128.2,35.38]})[pr]||view(id)
+     const xx=X(px),yy=Y(py),len=c.measureText(label).width+fs*1.4
+     const side=xx>=W/2,tx=side?fs*.6:W-len-fs*.6
+     const ty=Math.max(fs*2.7,Math.min(H-fs*2.3,yy-fs*.5))
+     if(Math.abs((side?tx+len:tx)-xx)>6&&W>H*1.42){
+      c.strokeStyle=coral;c.lineWidth=1.6;c.beginPath();c.moveTo(xx,yy);c.lineTo(side?tx+len:tx,ty+fs*.95);c.stroke()
+      badge(label,tx,ty,coral)
+     }else badge(label,fs*.4,H-2.15*fs,coral)
+    }
+    badge(detail?'확대 지도':'전국 지도',fs*.55,fs*.45,'white')
+   }
+   c.restore()
+  }
+  if(preview)panel(0,0,w,h,false)
+  else if(w/h>1.35){let split=Math.round(w*.42);panel(0,0,split,h,false);panel(split+2,0,w-split-2,h,true)}
+  else{let split=Math.round(h*.447);panel(0,0,w,split,false);panel(0,split+2,w,h-split-2,true)}
+ }
+ return {paint,paths,ids,provs,bounds,view}
+})()
+function chooseMap(study=false){
+ const pick=$('pick'),buttons=Array.from(pick.querySelectorAll('button'))
+ pick.hidden=false
+ const [world,ko]=pick.querySelectorAll('canvas')
+ koreaMap.paint(ko,'35전주시',false,true)
+ const ctx=world.getContext('2d');ctx.setTransform(2,0,0,2,0,0)
+ ctx.fillStyle='#0b233c';ctx.fillRect(0,0,340,155)
+ ctx.strokeStyle='#173654';ctx.lineWidth=.8
+ for(let i=0;i<340;i+=32)ctx.strokeRect(i,0,32,155)
+ for(let i=0;i<155;i+=32)ctx.strokeRect(0,i,340,32)
+ ctx.translate(170,90);ctx.scale(.89,.89);ctx.fillStyle='#97c5d1'
+ for(const [,path] of lands)ctx.fill(path,'evenodd')
+ buttons.slice(0,2).forEach((b,i)=>{
+  b.querySelector('small').textContent=(i?'시·군':'국가')+(study?' 학습':' 맞히기')
+  b.onclick=()=>{
+   pick.hidden=true
+   if(study)return study(!!i)
+   aiKorea=!!i
+   document.querySelectorAll('[data-ai] small').forEach((node,j)=>node.textContent=poolSize(j,aiKorea))
+   $('ai-choice').hidden=false;formatStep(0)
+  }
+ })
+ buttons[2].onclick=()=>{pick.hidden=true;if(study){$('title-menu').hidden=false;$('menu-study').focus()}else openRoster(true)}
+ pick.onkeydown=e=>{
+  if(e.key==='Escape'){e.stopPropagation();buttons[2].click();return}
+  if(e.key.startsWith('Arrow')){
+   e.preventDefault();e.stopPropagation()
+   buttons[(buttons.indexOf(e.target)+(['ArrowLeft','ArrowUp'].includes(e.key)?2:1))%3].focus()
+  }
+ }
+ buttons[0].focus()
+}
+
+// Interactive study atlas. It uses exactly the same merged districts as the quiz.
+function openKoreaStudy(){
+ const dlg=document.createElement('dialog')
+ dlg.id='kr-study'
+ dlg.innerHTML='<div class="ka-tools"><strong>한국지도 학습</strong><select aria-label="시·도 선택"></select><button id="ka-prev">뒤로가기</button><button id="ka-exit">돌아가기</button></div><div class="ka-body"><canvas></canvas><div class="ka-side"><b></b><div></div></div></div>'
+ document.body.append(dlg);dlg.showModal()
+ const {provs,ids,paths,bounds}=koreaMap,canvas=dlg.querySelector('canvas'),c=canvas.getContext('2d'),box=dlg.querySelector('.ka-side div'),menu=dlg.querySelector('select'),caption=dlg.querySelector('.ka-side b')
+ const name=k=>KoreaQuiz.provinces[k]||k.slice(2)
+ menu.add(new Option('전국',''))
+ for(const p of provs)menu.add(new Option(name(p),p))
+ let region='',selected='',transform,labels=[],items=[]
+ function choose(k){
+  if(!region)open(k)
+  else{selected=k;draw()}
+ }
+ function open(p){
+  region=menu.value=p;selected=''
+  $('ka-prev').disabled=!p
+  items=region?ids.filter(k=>k.startsWith(p)):provs
+  items=items.slice().sort((a,b)=>name(a).localeCompare(name(b),'ko'))
+  box.replaceChildren()
+  for(const key of items){
+   const button=document.createElement('button');button.textContent=name(key);button.onclick=()=>choose(key);box.append(button)
+  }
+  draw()
+ }
+ function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
+  canvas.width=w*2;canvas.height=h*2;c.setTransform(2,0,0,2,0,0)
+  const area=selected==='37울릉군'?selected:region
+  let [l,b,r,t]=area?bounds[area]:[124.58,33.06,131.92,38.65]
+  if(area==='37')r=129.7
+  const scale=Math.min(w/((r-l)*.81+.001),h/(t-b+.001))*.85
+  const cx=(l+r)/2,cy=(b+t)/2,X=x=>w/2+(x-cx)*.81*scale,Y=y=>h/2+(cy-y)*scale
+  transform=(x,y)=>[cx+(x-w/2)/(.81*scale),-cy+(y-h/2)/scale]
+  c.save();c.translate(X(0),Y(0));c.scale(.81*scale,scale);c.lineJoin='round'
+  const fill=(k,col,stroke,width)=>{
+   if(col){c.fillStyle=col;c.fill(paths[k],'evenodd')}
+   c.strokeStyle=stroke;c.lineWidth=width/scale;c.stroke(paths[k])
+  }
+  for(const p of provs)fill(p,region?'#516d85':'#99bdce','#09182a',1.7)
+  if(region)for(const k of items)fill(k,'#aed5df','#1a3952',1)
+  if(selected)fill(selected,'#ff705a','#111b30',1.5)
+  c.restore()
+  labels=[]
+  const fs=Math.max(11,Math.min(18,h/34,w/45))
+  c.font='700 '+fs+'px sans-serif';c.textBaseline='middle';c.textAlign='center'
+  for(const k of selected?[selected,...items.filter(x=>x!==selected)]:items){
+   const [a,d,e,f]=bounds[k]
+   const [lon,lat]=KR_SHAPES.pins[k]||[k==='37'?128.83:(a+e)/2,(d+f)/2]
+   const x=X(lon),y=Y(lat)
+   if(x<0||y<0||x>w||y>h)continue
+   const str=name(k),dx=c.measureText(str).width/2+6,dy=fs*.76
+   for(let j=0;j<80;j++){
+    const theta=j*2.4,rad=fs*.92*Math.sqrt(j)
+    const u=Math.max(dx,Math.min(w-dx,x+Math.cos(theta)*rad)),v=Math.max(dy,Math.min(h-dy,y+Math.sin(theta)*rad))
+    if(labels.some(a=>Math.abs(a.u-u)<dx+a.dx+3&&Math.abs(a.v-v)<dy*2+3))continue
+    labels.push({k,x,y,u,v,dx,dy,str});break
+   }
+  }
+  for(const p of labels){c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.u,p.v);c.strokeStyle='#1b4364';c.lineWidth=1.5;c.stroke()}
+  for(const {k,u,v,dx,dy,str} of labels){
+   c.fillStyle=k===selected?'#ffe082':'#081932e8';c.fillRect(u-dx,v-dy,dx*2,dy*2)
+   c.fillStyle=k===selected?'#0c1925':'white';c.fillText(str,u,v)
+  }
+  caption.textContent=selected?name(selected):region?name(region):'전국 시·도'
+  Array.from(box.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(items[i]===selected)))
+ }
+ canvas.onclick=e=>{
+  const x=e.offsetX,y=e.offsetY,label=labels.find(a=>Math.abs(a.u-x)<=a.dx&&Math.abs(a.v-y)<=a.dy)
+  c.save();c.resetTransform()
+  const key=label?.k||items.find(k=>c.isPointInPath(paths[k],...transform(x,y),'evenodd'))
+  c.restore();if(key)choose(key)
+ }
+ const observer=new ResizeObserver(draw);observer.observe(canvas)
+ menu.onchange=()=>open(menu.value)
+ $('ka-prev').onclick=()=>selected?choose(''):open('')
+ $('ka-exit').onclick=()=>dlg.close()
+ dlg.onclose=()=>{observer.disconnect();dlg.remove();$('title-menu').hidden=false;$('menu-study').focus()}
+ open('')
+}

@@ -213,7 +213,7 @@ const net=(()=>{
   const size=m.size,total=Math.ceil(Math.log2(size)),stage=m.rounds.length-1;
   const stages=m.stages||GEO_CUP_RULES.stages(size,classroom.session.format).map(s=>({...s,level:classroom.session.level??1}));
   const title=i=>stages[i].name;
-  const summary=s=>[s.name,levelNames[s.level],(s.level+1)*30+'개국',s.goal===2?'3판 2선승제':'단판제',s.initials?'초성 켜짐':'초성 꺼짐'].join('  |  ');
+  const summary=s=>[s.name,levelNames[s.level],poolSize(s.level,classroom.session.kr),s.goal===2?'3판 2선승제':'단판제',s.initials?'초성 켜짐':'초성 꺼짐'].join('  |  ');
   const current=Math.max(stage,0);
   $('cup-rules').textContent=(stage<0?'첫 경기　':'')+summary(stages[current]);
   if(lastBoard?.rounds.length!==m.rounds.length||lastBoard.size!==size)boardPage=0;
@@ -287,6 +287,9 @@ const net=(()=>{
  $('vs-goal').onchange=e=>{
   if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({goal:+e.target.value}))
  };
+ $('vs-map').onchange=e=>{
+  if(staging&&seat===0&&!staging.fixed&&!staging.ready[0])socket.send(JSON.stringify({kr:e.target.value==='kr'}))
+ }
  $('vs-level').onchange=e=>{
   if(staging&&seat===0&&!staging.levelFixed&&!staging.ready[seat])socket.send(JSON.stringify({level:Number(e.target.value)}))
  };
@@ -398,6 +401,7 @@ const net=(()=>{
   if(m.phase==='ready')versus.show(m,seat,'');else versus.hide();
   $('vs-return').hidden=cup||m.phase!=='over'||seat<0;
   const fresh=!active||m.phase==='ready'||m.num!==latest.num;
+  setQuizLabels(!!m.kr);
   if(!active){
    disconnected=false;active=true;trimArt(m.heroes);warmMatch(m.heroes);if(cup)clearCard();$('net-id').textContent='';fighterIDs=m.heroes;
    $('title-screen').hidden=true;
@@ -420,8 +424,8 @@ const net=(()=>{
   $('banner').hidden=true;$('stage').classList.remove('finished');
   $('answer').inert=seat<0||state==='ready'||state==='over'||state==='intermission'||state==='roundIntro';
   if(fresh){clearQuestionInput();say('');$('call').className='';hint('');freeze=0}
-  if(m.q!==undefined&&cur!==duelCountries[m.q]||state==='ask'){
-   cur=duelCountries[m.q];map()
+  if(m.q!==undefined&&cur!==quizRows(m.kr)[m.q]||state==='ask'){
+   cur=quizRows(m.kr)[m.q];map()
   }
   hud();
   if(state==='ready'){winAge=0;$('back').style.filter='';$('banner').hidden=true;$('banner').textContent='대전 준비';const a=$('atlas');a.getContext('2d').clearRect(0,0,a.width,a.height)}

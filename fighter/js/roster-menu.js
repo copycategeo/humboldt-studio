@@ -62,7 +62,7 @@ function openRoster(forMatch,back=null,initial=fighterIDs[0]){
  rosterReturn=back;rosterForMatch=forMatch;rosterDraft=initial;$('title-screen').classList.add('choosing');$('title-menu').hidden=true;$('roster-screen').hidden=false;const title=forMatch||back?'캐릭터 선택':'캐릭터 살펴보기';
  $('roster-screen').querySelector('h2').textContent=title;
  $('roster-screen').setAttribute('aria-label',title);
- $('roster-confirm').textContent=forMatch?'난이도 선택하기':back?'대전 준비':'선택 완료';refreshRoster();grid.children[rosterDraft].focus();}
+ $('roster-confirm').textContent=forMatch?'지도 선택하기':back?'대전 준비':'선택 완료';refreshRoster();grid.children[rosterDraft].focus();}
 function closeRoster(apply){
  $('roster-screen').hidden=true;$('title-screen').classList.remove('choosing');
  if(rosterReturn){
@@ -71,8 +71,7 @@ function closeRoster(apply){
  }
  if(apply)fighterIDs[0]=rosterDraft;
  if(apply&&rosterForMatch){
-  $('ai-choice').hidden=false;
-  planSeries();formatStep(0);return
+  planSeries();chooseMap();return
  }
  $('title-menu').hidden=false;$(rosterForMatch?'menu-ai':'menu-custom').focus()
 }
@@ -89,7 +88,7 @@ function formatStep(step){
  for(const b of $('ai-choice').querySelectorAll('[data-ai],[data-initial],[data-cpu],[data-goal]'))b.hidden=!(group in b.dataset);
  $('ai-choice').querySelector('[data-'+group+'="'+[aiLevel,+aiInitials,cpuLevel,matchGoal][step]+'"]').focus()
 }
-$('ai-back').onclick=()=>{if(choiceStep)return formatStep(choiceStep-1);$('ai-choice').hidden=true;openRoster(true)};
+$('ai-back').onclick=()=>{if(choiceStep)return formatStep(choiceStep-1);$('ai-choice').hidden=true;chooseMap()};
 $('ai-choice').onkeydown=e=>{
  if(e.key==='Escape'){e.stopPropagation();$('ai-back').click();return}
  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
