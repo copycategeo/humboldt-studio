@@ -30,11 +30,18 @@
 #kr-study button:not(:disabled):hover,#kr-study [aria-pressed=true],#kr-study :focus-visible{border-color:#ffdd63;color:#ffdd63}
 .ka-body{display:flex;gap:1vw;flex:1;min-height:0}
 .ka-body canvas{display:block;width:0;flex:1;height:100%;border:1px solid #3f5b78;background:#0c253e;cursor:pointer}
-.ka-side{display:flex;flex-direction:column;width:24%;gap:1em;min-height:0}
-.ka-side div{display:grid;grid-template-columns:1fr 1fr;gap:.4em;overflow:auto}
+.ka-side{display:flex;flex-direction:column;width:clamp(188px,24%,480px);gap:clamp(5px,1.4vh,16px);min-height:0}
+.ka-side div{display:grid;flex:1;min-height:0;align-content:start}
+.ka-side nav:not([hidden]){display:flex;gap:5px}
+#kr-study .ka-side nav button{flex:1;padding:.45em .1em;font-size:clamp(12px,1.05vw,20px)}
+#kr-study .ka-side div button{font:inherit;font-weight:700;padding:0 1px;line-height:1.1;min-width:0;min-height:0;word-break:normal;overflow-wrap:anywhere}
+#kr-study .ka-side b{line-height:1.2}
+#kr-study .ka-side nav [aria-pressed=true]{background:#23475a;color:#abfff0;border-color:#6cc9c7}
+#kr-study .ka-side div [aria-pressed=true]{background:#293d51}
+
 .ka-side b{font-size:clamp(15px,1.5vw,28px)}
-@media(max-aspect-ratio:1/1){.ka-tools{flex-wrap:wrap}.ka-tools strong{width:100%}.ka-body{flex-direction:column}.ka-body canvas{height:0;width:100%}.ka-side{gap:5px;width:100%;max-height:26vh}.ka-side div{grid-template-columns:repeat(3,1fr)}}
-@media(max-height:500px){.ka-side{gap:4px}.ka-side div{grid-template-columns:1fr}}
+@media(max-aspect-ratio:1/1){.ka-tools{flex-wrap:wrap}.ka-tools strong{width:100%}.ka-body{flex-direction:column}.ka-body canvas{height:0;width:100%}.ka-side{gap:5px;width:100%;height:34dvh}}
+@media(max-height:500px){.ka-side{gap:4px}#kr-study .ka-tools :is(select,button){padding:.32em}#kr-study .ka-side nav button{padding:.2em 0}}
 /* Keep the form's bottom edge fixed with either hint setting. */
 main:not(.mobile-layout) #answer{grid-template-rows:minmax(0,1fr) 65px;padding:0 20px 18px}
 main:not(.mobile-layout) #hint:has(strong){margin:0}
