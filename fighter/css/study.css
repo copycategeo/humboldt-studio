@@ -62,3 +62,8 @@ main:not(.mobile-layout) .title-menu .menu-choice{height:68px}
  .mobile-layout #study .study-nav button{font-size:13px;padding:0 5px}
  .mobile-layout #study #st-back{margin-right:92px}
 }
+
+#study #st-info{flex-direction:column;flex-wrap:nowrap;gap:4px;text-align:center}
+.map-division-note{display:block;flex:none;color:#afc3dd;text-align:center;font-size:17px;line-height:1.35;font-weight:400;word-break:keep-all;text-wrap:balance}
+.mobile-layout #study .map-division-note{font-size:12px}
+#kr-study .map-division-note{font-size:clamp(12px,1.12vw,22px)}

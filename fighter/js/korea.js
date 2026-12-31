@@ -24,6 +24,19 @@ function setQuizLabels(kr,concept){
  input.placeholder=kr?'시·군 이름을 입력하세요':'국가명을 입력하세요'
  input.setAttribute('aria-label',kr?'시·군 이름':'국가명')
 }
+// Dokdo (Dongdo), National Atlas of Korea, page_415. The simplified rings omit it.
+const krDokdo=[131+52/60+10.4/3600,37+14/60+26.8/3600]
+function drawEastIslands(c,X,Y,color,scale){
+ // Keep the original map projection. A minimum point size keeps tiny islands visible.
+ c.save()
+ for(const [i,[lon,lat]] of [KR_SHAPES.pins['37울릉군'],krDokdo].entries()){
+  if(!i&&scale>72)continue
+  c.beginPath();c.arc(X(lon),Y(lat),i?2.25:2.9,0,Math.PI*2)
+  c.strokeStyle='#09182a';c.lineWidth=1.4;c.stroke()
+  c.fillStyle=color;c.fill()
+ }
+ c.restore()
+}
 const koreaMap=(()=>{
  const {shapes,pins}=KR_SHAPES,provs=Object.keys(KoreaQuiz.provinces),ids=KoreaQuiz.rows.map(r=>r[0])
  const paths={},bounds={}
@@ -43,10 +56,8 @@ const koreaMap=(()=>{
  function view(id){
   const pr=id.slice(0,2)
   let [l,b,r,t]=bounds[pr]
-  if(id.length===2||id==='37울릉군'){
-   const [x,y]=pins[id];return [x,y,id==='37울릉군' ? .34 : 1.33]
-  }
-  if(pr==='37')r=129.64
+  if(id.length===2)return [...pins[id],1.33]
+  if(pr==='37')r=krDokdo[0]+.12
   if(pr==='31')l=126.3
   if(pr==='36'){l=125.65;b=33.96}
   
@@ -63,10 +74,10 @@ const koreaMap=(()=>{
    c.fillStyle='#0b233c';c.fillRect(0,0,W,H);c.strokeStyle='#173654';c.lineWidth=.8
    for(let i=0;i<W;i+=32)c.strokeRect(i,0,32,H)
    for(let i=0;i<H;i+=32)c.strokeRect(0,i,W,32)
-   const [cx,cy,span]=detail?view(id):[127.52,35.93,5.89]
+   const [cx,cy,span]=detail?view(id):[128.24,35.93,5.89]
    let k=Math.min(H/span,W/(detail?span*1.38:8.5)*1.22)
    if(detail){
-    const [l,b,r,t]=bounds[id]
+    const [l,b,r,t]=pr==='37'?[bounds[pr][0],bounds[pr][1],krDokdo[0]+.12,bounds[pr][3]]:bounds[id]
     k=Math.min(k,W*.46/(.81*Math.max(r-cx,cx-l)),H*.45/Math.max(t-cy,cy-b))
    }
    const X=x=>W/2+(x-cx)*k*.81,Y=y=>H/2-(y-cy)*k
@@ -87,6 +98,8 @@ const koreaMap=(()=>{
     for(const key of provs)land(key,null,'#000',mobile?1.65:2)
    }
    c.restore()
+   const islandColor=detail?(id==='37울릉군'?'#ff5945':pr==='37'?'#add4de':'#688b9f'):(!preview&&pr==='37'?coral:'#a6cbd6')
+   drawEastIslands(c,X,Y,islandColor,k)
    if(!preview){
     c.font='bold '+fs+'px sans-serif';c.textBaseline='middle'
     const badge=(txt,l,t,col)=>{
@@ -153,6 +166,7 @@ function openKoreaStudy(){
  const dlg=document.createElement('dialog')
  dlg.id='kr-study'
  dlg.innerHTML='<div class="ka-tools"><strong>한국지도 학습</strong><select aria-label="도 선택"></select><button id="ka-prev">뒤로가기</button><button id="ka-exit">돌아가기</button></div><div class="ka-body"><canvas></canvas><div class="ka-side"><b></b><div></div></div></div>'
+ dlg.append(document.querySelector('#st-info .map-division-note').cloneNode(true))
  document.body.append(dlg);dlg.showModal()
  const {provs,ids,paths,bounds}=koreaMap,canvas=dlg.querySelector('canvas'),c=canvas.getContext('2d'),box=dlg.querySelector('.ka-side div'),menu=dlg.querySelector('select'),caption=dlg.querySelector('.ka-side b')
  const parts=['north','south']
@@ -218,9 +232,9 @@ function openKoreaStudy(){
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
   canvas.width=w*2;canvas.height=h*2;c.setTransform(2,0,0,2,0,0)
-  const area=selected==='37울릉군'?selected:region
+  const area=region
   let [l,b,r,t]=area?extent(area):[124.58,33.06,131.92,38.65]
-  if(area==='37')r=129.7
+  if(area==='37')r=krDokdo[0]+.12
   const detail=parts.includes(area)
   const cities=contextCities[detail?'31':area]||[]
   for(const city of cities){
@@ -242,9 +256,15 @@ function openKoreaStudy(){
   }else if(region)for(const k of items)fill(k,'#aed5df','#1a3952',1)
   if(selected)fill(selected,'#ff705a','#111b30',1.5)
   c.restore()
+  drawEastIslands(c,X,Y,selected==='37울릉군'?'#ff705a':area==='37'?'#aed5df':region?'#516d85':'#99bdce',scale)
   labels=[]
   const fs=region==="31"?Math.max(13,Math.min(23,w/28,h/20)):Math.max(11,Math.min(18,h/34,w/45))
   c.font='700 '+fs+'px sans-serif';c.textBaseline='middle';c.textAlign='center'
+  if(!region||region==='37'){
+   const [lon,lat]=krDokdo
+   const x=X(lon),y=Y(lat),dx=c.measureText('독도').width/2+3
+   labels.push({k:'37울릉군',x,y,u:Math.min(w-dx,x),v:y+fs*1.25,dx,dy:fs*.7,str:'독도',city:true})
+  }
   // Keep short, non-crossing callouts around the dense Seoul suburbs.
   const southLabels={
    '31김포시':[126.59,37.69], '23':[126.55,37.45], '11':[127.02,37.58],
@@ -265,7 +285,7 @@ function openKoreaStudy(){
    if(x<0||y<0||x>w||y>h)continue
    const str=name(k),dx=c.measureText(str).width/2+(city?2:6),dy=fs*.76
    const anchor=area==='south'&&scale<565?southLabels[k]:null
-   const ax=anchor?X(anchor[0]):x,ay=anchor?Y(anchor[1]):y
+   const ax=anchor?X(anchor[0]):x,ay=k==='37울릉군'?y-fs*1.75:anchor?Y(anchor[1]):y
    for(let j=0;j<(detail?320:80);j++){
     const theta=j*2.4,rad=fs*.92*Math.sqrt(j)
     const u=Math.max(dx,Math.min(w-dx,ax+Math.cos(theta)*rad)),v=Math.max(dy,Math.min(h-dy,ay+Math.sin(theta)*rad))
